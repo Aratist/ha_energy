@@ -4,6 +4,20 @@ Journal des travaux faits avec Claude, pour reprendre sans relire les anciennes 
 L'état à jour de l'installation est dans [CLAUDE.md](CLAUDE.md) ; ce fichier dit comment on y
 est arrivé et ce qui reste à faire. Aucun secret ici : ils sont dans `secrets.yaml` d'ESPHome.
 
+## 2 décembre 2026 : la prise du grille-pain passe au lave-vaisselle
+
+L'utilisateur a branché le lave-vaisselle sur la prise du grille-pain (ZHA TS011F).
+
+- Appareil renommé « Prise Lave-vaisselle », 11 entités `grille_pain_*` renommées en
+  `lave_vaisselle_*` (le courant s'appelait « Terasse » par erreur : « Courant »). Les
+  statistiques suivent le renommage : l'ancienne consommation du grille-pain reste dans l'historique.
+- Aide Modèle « Lave-vaisselle en marche » (`binary_sensor.lave_vaisselle_en_marche`) : seuil
+  ramené de 50 à 10 W (lavage à faible puissance).
+- `energy_manager` : appareil « Grille-pain » remplacé par « Lave-vaisselle » (2 000 W, capteur
+  `sensor.lave_vaisselle_puissance`) ; les autres options repassées à l'identique.
+- Tableau Énergie, tableaux « Aperçu » (onglet Lave-vaisselle) et « Analyse énergie »,
+  `examples/analyse.yaml` et page Améliorations mis à jour.
+
 ## 23 novembre 2026 : chauffage d'abord en hiver
 
 Analyse de 30 jours de mesures : production de 1 à 9 kWh/jour (pointe 1,5 à 1,9 kW), surplus

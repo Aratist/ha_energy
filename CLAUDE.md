@@ -135,12 +135,14 @@ Les modèles ESPHome cités plus haut y sont, dans `linky/`, `madoka/` et `tesla
 - Frises de l'onglet « Aujourd'hui » : « Appareils pilotés : en marche » et « Pourquoi le
   gestionnaire a décidé ainsi » (une ligne par appareil, jamais de ligne « raison ») ; « Autres
   appareils : en marche » utilise des aides Modèle basées sur la puissance
-  (`binary_sensor.machine_a_laver_en_marche`, `jacuzzi_en_chauffe`, `grille_pain_en_marche`,
+  (`binary_sensor.machine_a_laver_en_marche`, `jacuzzi_en_chauffe`, `lave_vaisselle_en_marche`,
   `imprimante_3d_en_marche`, `pompe_dehors_devant_en_marche`, `pompe_interrupteur_en_marche`,
   `appareils_sans_capteur_en_marche`), car ces prises restent toujours allumées.
 - Appareils mesurés déclarés dans `energy_manager` : jacuzzi, machine à laver, imprimante 3D et
-  sa lampe, prise dehors devant (pompe), pompe (interrupteur `light.switch_pompe`), grille-pain.
-- Graphiques de consommation : toutes les prises connectées avec mesure (y compris grille-pain).
+  sa lampe, prise dehors devant (pompe), pompe (interrupteur `light.switch_pompe`), lave-vaisselle (prise de l'ancien grille-pain, renommée
+  le 2 décembre 2026 : appareil « Prise Lave-vaisselle », entités `*.lave_vaisselle_*`, historique conservé ;
+  « en marche » au-dessus de 10 W, puissance habituelle 2 000 W dans `energy_manager`).
+- Graphiques de consommation : toutes les prises connectées avec mesure (y compris lave-vaisselle).
   La clim du haut (relais Madoka) n'a pas de mesure de puissance : seulement dans « Allumage ».
 - Une entité `climate` s'y affiche en courbe de température. Chaque clim passe donc par un
   capteur binaire (aide Modèle) : `binary_sensor.clim_bas_allumee` et
