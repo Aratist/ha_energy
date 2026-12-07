@@ -144,6 +144,14 @@ Les modèles ESPHome cités plus haut y sont, dans `linky/`, `madoka/` et `tesla
   « en marche » au-dessus de 10 W, puissance habituelle 2 000 W dans `energy_manager`).
 - Graphiques de consommation : toutes les prises connectées avec mesure (y compris lave-vaisselle).
   La clim du haut (relais Madoka) n'a pas de mesure de puissance : seulement dans « Allumage ».
+- Onglet « Appareils » : carte maison `custom:cout-appareils-card`
+  ([examples/www/cout-appareils-card.js](examples/www/cout-appareils-card.js), copiée dans
+  `/config/www/`, ressource `/local/cout-appareils-card.js?v=<empreinte>` à changer à chaque mise à
+  jour). Elle lit les appareils du tableau Énergie et leur variation horaire
+  (`recorder/statistics_during_period`), compte chaque heure au prix HP ou HC
+  (`input_number.prix_kwh_heures_pleines` / `_creuses`, heures creuses 22 h – 6 h, fuseau de HA)
+  et affiche HP, HC et total en € et kWh, avec choix de la période (jour, hier, 7 jours, mois,
+  mois dernier, année). Variations négatives (remise à zéro) et > 15 kWh/h ignorées.
 - Une entité `climate` s'y affiche en courbe de température. Chaque clim passe donc par un
   capteur binaire (aide Modèle) : `binary_sensor.clim_bas_allumee` et
   `binary_sensor.clim_haut_allumee`, allumés quand la clim n'est pas `off`.

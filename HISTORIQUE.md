@@ -4,6 +4,18 @@ Journal des travaux faits avec Claude, pour reprendre sans relire les anciennes 
 L'état à jour de l'installation est dans [CLAUDE.md](CLAUDE.md) ; ce fichier dit comment on y
 est arrivé et ce qui reste à faire. Aucun secret ici : ils sont dans `secrets.yaml` d'ESPHome.
 
+## 7 décembre 2026 : coût des appareils en heures pleines et creuses
+
+Demande : le coût en euros de chaque appareil dans « Analyse énergie », séparé HP / HC et total.
+
+- Carte maison `cout-appareils-card` (JavaScript, sans dépendance) en tête de l'onglet
+  « Appareils » : calcul à partir des statistiques horaires existantes, donc historique disponible
+  tout de suite, sans nouveau capteur. Vérifiée sur un faux HA (classement des heures, remises à
+  zéro ignorées, bornes des périodes à l'heure de Paris) puis dans HA : novembre-décembre cohérent
+  (mois en cours : 29,77 € dont 17,35 € en HC, surtout recharge voiture, chauffe-eau et piscine).
+- Le coût dépend des prix actuels des aides `input_number` : un changement de tarif s'applique
+  aussi aux périodes passées.
+
 ## 2 décembre 2026 : la prise du grille-pain passe au lave-vaisselle
 
 L'utilisateur a branché le lave-vaisselle sur la prise du grille-pain (ZHA TS011F).

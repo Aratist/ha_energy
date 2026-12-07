@@ -488,6 +488,27 @@ views:
     column_span: 2
     cards:
     - type: heading
+      heading: Coût par appareil
+      icon: mdi:currency-eur
+    - type: markdown
+      content: '**Comment lire** : coût en euros de chaque appareil du tableau Énergie,
+        séparé en **heures pleines** (orange) et **heures creuses** (bleu, 22 h – 6 h),
+        puis le **total** des deux. Chaque heure de consommation est comptée au prix
+        de sa plage. Choisir la période avec les boutons.'
+    # Carte maison : examples/www/cout-appareils-card.js, copiée dans /config/www/
+    # et déclarée comme ressource /local/cout-appareils-card.js (module)
+    - type: custom:cout-appareils-card
+      price_hp: input_number.prix_kwh_heures_pleines
+      price_hc: input_number.prix_kwh_heures_creuses
+      hc_start: 22
+      hc_end: 6
+      period: month
+      grid_options:
+        columns: full
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
       heading: Puissance des appareils
       icon: mdi:flash
     - type: markdown
