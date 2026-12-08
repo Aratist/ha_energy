@@ -23,6 +23,15 @@ Analyse du 28 novembre au 8 décembre (historique HA, minute par minute) :
   les nuits de charge), talon de 400 W (≈ 1,10 €/jour en heures pleines), appareil de 2,3 kW de
   7 h 15 à 8 h 15, clim allumée à la main le matin avant le soleil.
 
+## 8 décembre 2026 : tableau de bord « Coûts énergie »
+
+- Nouveau tableau `energie-couts` ([examples/couts.yaml](examples/couts.yaml)) : coûts et kWh, HP / HC,
+  par période et par appareil. Nouvelle carte `cout-periodes-card` et option `grid` de
+  `cout-appareils-card` (reste de la maison, total facturé, part de chaque appareil).
+- Onglet `elec` du tableau Aperçu : les 12 appareils du tableau Énergie dans « Analyse », la
+  répartition et le graphique de statistiques (l'entité morte `sensor.prisejacuzzi_puissance_2` est
+  retirée), plus les deux tableaux de coût.
+
 ## 7 décembre 2026 : coût des appareils en heures pleines et creuses
 
 Demande : le coût en euros de chaque appareil dans « Analyse énergie », séparé HP / HC et total.

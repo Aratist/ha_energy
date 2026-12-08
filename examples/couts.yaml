@@ -1,0 +1,586 @@
+# Tableau de bord « Coûts énergie » (url_path: energie-couts), mode stockage dans HA.
+# Généré le 8 décembre 2026 ; nécessite apexcharts-card (HACS) et www/cout-appareils-card.js.
+title: Coûts énergie
+views:
+- type: sections
+  title: Synthèse
+  path: synthese
+  icon: mdi:cash-multiple
+  max_columns: 4
+  sections:
+  - type: grid
+    column_span: 4
+    cards:
+    - type: heading
+      heading: Aujourd'hui
+      heading_style: title
+      icon: mdi:calendar-today
+    - type: markdown
+      content: '**Comment lire.** Tout ce qui est acheté au réseau, mesuré par le module Linky. Orange = heures
+        pleines (6 h – 22 h), bleu = heures creuses. Les compteurs « du jour » du gestionnaire repartent de zéro
+        à 6 h.'
+      grid_options:
+        columns: full
+    - type: tile
+      entity: sensor.prix_electricite_actuel
+      name: Prix en ce moment
+      grid_options:
+        columns: 3
+      icon: mdi:currency-eur
+    - type: tile
+      entity: sensor.gestionnaire_d_energie_cout_reseau_du_jour
+      name: Coût réseau du jour
+      grid_options:
+        columns: 3
+    - type: tile
+      entity: sensor.gestionnaire_d_energie_soutirage_du_jour
+      name: Soutirage du jour
+      grid_options:
+        columns: 3
+    - type: tile
+      entity: sensor.gestionnaire_d_energie_economie_solaire_du_jour
+      name: Économie solaire du jour
+      grid_options:
+        columns: 3
+    - type: tile
+      entity: sensor.izypower_cloud_maison_marignane_production_jour
+      name: Production solaire du jour
+      grid_options:
+        columns: 3
+    - type: tile
+      entity: sensor.gestionnaire_d_energie_injection_du_jour
+      name: Surplus perdu du jour (estimé)
+      grid_options:
+        columns: 3
+    - type: tile
+      entity: sensor.gestionnaire_d_energie_economie_solaire_du_mois
+      name: Économie solaire du mois
+      grid_options:
+        columns: 3
+    - type: tile
+      entity: sensor.puissance_soutiree_reseau
+      name: Soutirage en ce moment
+      grid_options:
+        columns: 3
+  - type: grid
+    column_span: 4
+    cards:
+    - type: heading
+      heading: 'Tableau des coûts : HP, HC et total'
+      heading_style: title
+      icon: mdi:table
+    - type: custom:cout-periodes-card
+      grid: sensor.linky_energie_soutiree_reseau
+      days: 14
+      grid_options:
+        columns: full
+  - type: grid
+    column_span: 4
+    cards:
+    - type: heading
+      heading: '30 derniers jours : heures pleines / heures creuses'
+      heading_style: title
+      icon: mdi:chart-bar-stacked
+    - type: custom:apexcharts-card
+      header:
+        show: true
+        title: Coût du réseau par jour (€)
+        show_states: false
+      graph_span: 30d
+      span:
+        end: day
+      stacked: true
+      apex_config:
+        chart:
+          height: 280
+        legend:
+          show: true
+        plotOptions:
+          bar:
+            columnWidth: 70%
+        dataLabels:
+          enabled: false
+      yaxis:
+      - min: 0
+        decimals: 2
+      series:
+      - entity: sensor.linky_energie_soutiree_reseau
+        name: Heures pleines
+        type: column
+        color: '#e8590c'
+        unit: €
+        float_precision: 2
+        show:
+          legend_value: false
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst k = parseFloat(hass.states['input_number.prix_kwh_heures_pleines'].state),\
+          \ d = {};\nfor (const s of r[entity.entity_id] || []) {\n  const t = new Date(s.start), h = t.getHours(),\
+          \ creuse = h >= 22 || h < 6;\n  if (creuse !== false || !(s.change > 0) || s.change > 15) continue;\n\
+          \  const j = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();\n  d[j] = (d[j] || 0) + s.change\
+          \ * k;\n}\nreturn Object.entries(d).map(([j, v]) => [+j, v]);\n"
+      - entity: sensor.linky_energie_soutiree_reseau
+        name: Heures creuses
+        type: column
+        color: '#1c7ed6'
+        unit: €
+        float_precision: 2
+        show:
+          legend_value: false
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst k = parseFloat(hass.states['input_number.prix_kwh_heures_creuses'].state),\
+          \ d = {};\nfor (const s of r[entity.entity_id] || []) {\n  const t = new Date(s.start), h = t.getHours(),\
+          \ creuse = h >= 22 || h < 6;\n  if (creuse !== true || !(s.change > 0) || s.change > 15) continue;\n \
+          \ const j = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();\n  d[j] = (d[j] || 0) + s.change\
+          \ * k;\n}\nreturn Object.entries(d).map(([j, v]) => [+j, v]);\n"
+      grid_options:
+        columns: full
+    - type: custom:apexcharts-card
+      header:
+        show: true
+        title: Énergie soutirée par jour (kWh)
+        show_states: false
+      graph_span: 30d
+      span:
+        end: day
+      stacked: true
+      apex_config:
+        chart:
+          height: 280
+        legend:
+          show: true
+        plotOptions:
+          bar:
+            columnWidth: 70%
+        dataLabels:
+          enabled: false
+      yaxis:
+      - min: 0
+        decimals: 0
+      series:
+      - entity: sensor.linky_energie_soutiree_reseau
+        name: Heures pleines
+        type: column
+        color: '#e8590c'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst k = 1, d = {};\nfor (const s of\
+          \ r[entity.entity_id] || []) {\n  const t = new Date(s.start), h = t.getHours(), creuse = h >= 22 || h\
+          \ < 6;\n  if (creuse !== false || !(s.change > 0) || s.change > 15) continue;\n  const j = new Date(t.getFullYear(),\
+          \ t.getMonth(), t.getDate()).getTime();\n  d[j] = (d[j] || 0) + s.change * k;\n}\nreturn Object.entries(d).map(([j,\
+          \ v]) => [+j, v]);\n"
+      - entity: sensor.linky_energie_soutiree_reseau
+        name: Heures creuses
+        type: column
+        color: '#1c7ed6'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst k = 1, d = {};\nfor (const s of\
+          \ r[entity.entity_id] || []) {\n  const t = new Date(s.start), h = t.getHours(), creuse = h >= 22 || h\
+          \ < 6;\n  if (creuse !== true || !(s.change > 0) || s.change > 15) continue;\n  const j = new Date(t.getFullYear(),\
+          \ t.getMonth(), t.getDate()).getTime();\n  d[j] = (d[j] || 0) + s.change * k;\n}\nreturn Object.entries(d).map(([j,\
+          \ v]) => [+j, v]);\n"
+      grid_options:
+        columns: full
+  - type: grid
+    column_span: 4
+    cards:
+    - type: heading
+      heading: 'Période au choix : réseau, solaire, coût'
+      heading_style: title
+      icon: mdi:calendar-range
+    - type: energy-date-selection
+      grid_options: &id001
+        columns: full
+    - type: energy-usage-graph
+      grid_options: *id001
+    - type: energy-sources-table
+      grid_options: *id001
+- type: sections
+  title: Appareils
+  path: appareils
+  icon: mdi:power-plug
+  max_columns: 4
+  sections:
+  - type: grid
+    column_span: 4
+    cards:
+    - type: heading
+      heading: 'Coût par appareil : HP, HC et total'
+      heading_style: title
+      icon: mdi:cash
+    - type: markdown
+      content: '**Comment lire.** Chaque appareil est compté au prix de l''heure où il a consommé (HP ou HC), comme
+        s''il était entièrement alimenté par le réseau : la part fournie par le solaire explique l''écart entre
+        « Total » et « Soutiré au réseau ». « Reste de la maison » = ce que le réseau a fourni et qu''aucun appareil
+        suivi n''explique (talon, éclairage, four, appareil du matin…). Recharge voiture et cuisine sont des estimations
+        tirées du Linky.'
+      grid_options:
+        columns: full
+    - type: custom:cout-appareils-card
+      title: Coût par appareil
+      grid: sensor.linky_energie_soutiree_reseau
+      period: month
+      grid_options:
+        columns: full
+  - type: grid
+    column_span: 4
+    cards:
+    - type: heading
+      heading: Dans le temps
+      heading_style: title
+      icon: mdi:chart-timeline-variant
+    - type: custom:apexcharts-card
+      header:
+        show: true
+        title: Énergie par appareil et par jour (kWh, 14 jours)
+        show_states: false
+      graph_span: 14d
+      span:
+        end: day
+      stacked: true
+      apex_config:
+        chart:
+          height: 340
+        legend:
+          show: true
+        dataLabels:
+          enabled: false
+      yaxis:
+      - min: 0
+        decimals: 1
+      series:
+      - entity: sensor.daikinap85642_consommation_d_energie
+        name: Clim du bas
+        type: column
+        color: '#1c7ed6'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      - entity: sensor.chauffe_eau_energie_totale
+        name: Chauffe-eau
+        type: column
+        color: '#e8590c'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      - entity: sensor.piscine_energie_totale
+        name: Pompe piscine
+        type: column
+        color: '#2f9e44'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      - entity: sensor.prise_sdb_bas_consommation
+        name: Jacuzzi
+        type: column
+        color: '#ae3ec9'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      - entity: sensor.priseboiteaulettre_consommation
+        name: Machine à laver
+        type: column
+        color: '#f08c00'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      - entity: sensor.prise_imprimante_summation_delivered
+        name: Imprimante 3D
+        type: column
+        color: '#0c8599'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      - entity: sensor.prise_lampe_imprimante_consommation
+        name: Lampe imprimante 3D
+        type: column
+        color: '#e03131'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      - entity: sensor.prisepompe_summation_delivered
+        name: Pompe dehors devant
+        type: column
+        color: '#5c7cfa'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      - entity: sensor.switch_pompe_consommation
+        name: Pompe (interrupteur)
+        type: column
+        color: '#74b816'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      - entity: sensor.lave_vaisselle_energie
+        name: Lave-vaisselle
+        type: column
+        color: '#d6336c'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      - entity: sensor.recharge_voiture_energie
+        name: Recharge voiture (estimée)
+        type: column
+        color: '#868e96'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      - entity: sensor.cuisine_energie
+        name: Cuisine (estimée)
+        type: column
+        color: '#fab005'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: day
+          align: start
+      grid_options:
+        columns: full
+    - type: custom:apexcharts-card
+      header:
+        show: true
+        title: Énergie par appareil et par heure (kWh, 48 h)
+        show_states: false
+      graph_span: 48h
+      span:
+        end: hour
+      stacked: true
+      apex_config:
+        chart:
+          height: 340
+        legend:
+          show: true
+        dataLabels:
+          enabled: false
+      yaxis:
+      - min: 0
+        decimals: 1
+      series:
+      - entity: sensor.daikinap85642_consommation_d_energie
+        name: Clim du bas
+        type: column
+        color: '#1c7ed6'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      - entity: sensor.chauffe_eau_energie_totale
+        name: Chauffe-eau
+        type: column
+        color: '#e8590c'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      - entity: sensor.piscine_energie_totale
+        name: Pompe piscine
+        type: column
+        color: '#2f9e44'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      - entity: sensor.prise_sdb_bas_consommation
+        name: Jacuzzi
+        type: column
+        color: '#ae3ec9'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      - entity: sensor.priseboiteaulettre_consommation
+        name: Machine à laver
+        type: column
+        color: '#f08c00'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      - entity: sensor.prise_imprimante_summation_delivered
+        name: Imprimante 3D
+        type: column
+        color: '#0c8599'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      - entity: sensor.prise_lampe_imprimante_consommation
+        name: Lampe imprimante 3D
+        type: column
+        color: '#e03131'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      - entity: sensor.prisepompe_summation_delivered
+        name: Pompe dehors devant
+        type: column
+        color: '#5c7cfa'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      - entity: sensor.switch_pompe_consommation
+        name: Pompe (interrupteur)
+        type: column
+        color: '#74b816'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      - entity: sensor.lave_vaisselle_energie
+        name: Lave-vaisselle
+        type: column
+        color: '#d6336c'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      - entity: sensor.recharge_voiture_energie
+        name: Recharge voiture (estimée)
+        type: column
+        color: '#868e96'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      - entity: sensor.cuisine_energie
+        name: Cuisine (estimée)
+        type: column
+        color: '#fab005'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        statistics:
+          type: change
+          period: hour
+          align: start
+      grid_options:
+        columns: full
+  - type: grid
+    column_span: 4
+    cards:
+    - type: heading
+      heading: Classement sur la période choisie (kWh)
+      heading_style: title
+      icon: mdi:podium
+    - type: energy-date-selection
+      grid_options: *id001
+    - type: energy-devices-graph
+      grid_options: *id001
+    - type: energy-devices-detail-graph
+      grid_options: *id001

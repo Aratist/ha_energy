@@ -152,6 +152,14 @@ Les modèles ESPHome cités plus haut y sont, dans `linky/`, `madoka/` et `tesla
   (`input_number.prix_kwh_heures_pleines` / `_creuses`, heures creuses 22 h – 6 h, fuseau de HA)
   et affiche HP, HC et total en € et kWh, avec choix de la période (jour, hier, 7 jours, mois,
   mois dernier, année). Variations négatives (remise à zéro) et > 15 kWh/h ignorées.
+- Tableau « Coûts énergie » (`url_path: energie-couts`, [examples/couts.yaml](examples/couts.yaml), créé le
+  8 décembre 2026) : onglet « Synthèse » (tuiles du jour, `custom:cout-periodes-card` = coût du réseau
+  HP / HC / total par jour, 7 jours, 30 jours, mois ; barres par jour en € et kWh par `data_generator`
+  d'apexcharts ; cartes Énergie natives avec choix de période) et onglet « Appareils »
+  (`cout-appareils-card` avec `grid:` = ligne « Reste de la maison » et total facturé ; kWh par
+  appareil par jour et par heure). Les deux cartes maison sont dans le même fichier
+  `cout-appareils-card.js`. L'onglet `elec` du tableau Aperçu affiche aussi ces deux tableaux et les
+  12 appareils du tableau Énergie dans ses graphiques.
 - Une entité `climate` s'y affiche en courbe de température. Chaque clim passe donc par un
   capteur binaire (aide Modèle) : `binary_sensor.clim_bas_allumee` et
   `binary_sensor.clim_haut_allumee`, allumés quand la clim n'est pas `off`.
