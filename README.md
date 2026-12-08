@@ -60,7 +60,13 @@ Toutes les 30 s :
    Option **« allumer la clim éteinte sur surplus »** : le gestionnaire l'allume (chauffage en
    hiver, froid en été) et la rééteint à la fin du surplus ; l'éteindre à la main suspend
    cette fonction jusqu'au cycle suivant. Sans l'option, une clim éteinte n'est jamais rallumée.
-5. **Chauffe-eau** : avec un capteur de puissance, une consommation nulle pendant 10 min
+   **Puissance de la clim** : son capteur (estimation du constructeur) suit avec retard. Éteinte,
+   elle compte pour 0 W ; allumée, sa puissance est déduite du compteur (soutirage + production
+   − reste de la maison, plafonnée à 2 × la puissance de boost) ; sans soutirage mesurable, un
+   boost réserve sa puissance de boost. Le chauffe-eau ne démarre donc jamais sur le surplus
+   que la clim vient de prendre.
+5. **Chauffe-eau** : sa puissance réelle est apprise à chaque chauffe (elle remplace la puissance
+   déclarée dans le calcul de la part solaire) ; avec un capteur de puissance, une consommation nulle pendant 10 min
    alors qu'il est alimenté signifie « ballon chaud » ; en heures creuses ce signal est
    ignoré (le ballon a pu être vidé le soir, et le thermostat ne chauffe pas pour rien). **Piscine** : durée de filtration =
    température de l'eau / 2 (bornée), ou durée fixe sans sonde (durée réduite en hiver).

@@ -368,3 +368,51 @@ def test_unmeasured_power_from_real_import():
     assert engine.unmeasured_power(3700, 8500, 0) == 4800
     # Soutirage + production inférieurs à l'estimation : rien à ajouter.
     assert engine.unmeasured_power(1500, 300, 800) == 0
+
+
+# --- Puissance déduite du compteur (clim sans mesure fiable) ---------------
+
+
+def test_deduced_power_from_real_import():
+    # 497 W soutirés, 1234 W produits, 400 W de talon : la clim prend le reste.
+    assert engine.deduced_power(grid=497, production=1234, other=400, fallback=1000, cap=2000) == 1331
+
+
+def test_deduced_power_capped_when_oven_runs():
+    # Four de 2,4 kW en plus : au-delà du plafond, ce n'est plus la clim.
+    assert engine.deduced_power(grid=3000, production=1200, other=400, fallback=1000, cap=2000) == 2000
+
+
+def test_deduced_power_without_import_bounded_by_production():
+    # Compteur à 0 : la maison ne consomme pas plus que la production.
+    assert engine.deduced_power(grid=None, production=1300, other=400, fallback=1000, cap=2000) == 900
+    assert engine.deduced_power(grid=None, production=3000, other=400, fallback=1000, cap=2000) == 1000
+    assert engine.deduced_power(grid=None, production=200, other=400, fallback=1000, cap=2000) == 0
+
+
+def test_deduced_power_unknown_production_uses_fallback():
+    assert engine.deduced_power(grid=None, production=None, other=400, fallback=1000, cap=2000) == 1000
+
+
+def test_started_climate_reserves_surplus_from_water_heater():
+    """Clim tout juste lancée (capteur encore à 0) : sa puissance déduite est
+    réservée, le chauffe-eau ne démarre pas sur le même surplus."""
+    climate_power = engine.deduced_power(
+        grid=None, production=1429, other=400, fallback=1000, cap=2000
+    )
+    loads = [
+        Load("climate", 1000, climate_power, True, 60, start_fraction=0.7, keep_fraction=0.5),
+        Load("water_heater", 2500, 0, False, 9999),
+    ]
+    available = engine.available_power(-(1429 - 400 - climate_power), loads, 1429)
+    result = engine.decide(
+        loads,
+        available,
+        in_offpeak=False,
+        seconds_left_in_cycle=36000,
+        rentable_fraction=0.25,
+        margin=100,
+        max_import=300,
+    )
+    assert result["climate"].on
+    assert not result["water_heater"].on

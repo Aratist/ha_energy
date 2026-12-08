@@ -208,6 +208,33 @@ def unmeasured_power(estimate: float, grid_import: float, production: float) -> 
     return max(0.0, grid_import + max(0.0, production) - estimate)
 
 
+def deduced_power(
+    *,
+    grid: float | None,
+    production: float | None,
+    other: float,
+    fallback: float,
+    cap: float,
+) -> float:
+    """Puissance d'une charge en marche dont le capteur n'est pas fiable (clim
+    dont la mesure arrive en retard), déduite du compteur.
+
+    `grid` est la puissance réseau réellement mesurée (None si le compteur ne
+    dit rien : pas de capteur, ou compteur « soutirage seul » sous son seuil),
+    `other` la consommation connue du reste de la maison. Avec une mesure, la
+    charge consomme ce que le reste n'explique pas, plafonné à `cap` (au-delà,
+    c'est un appareil sans capteur). Sans mesure, on suppose `fallback`, mais
+    sans soutirage la maison ne consomme pas plus que la production.
+    """
+    if grid is not None:
+        value = grid + max(0.0, production or 0.0) - other
+    elif production is not None:
+        value = min(fallback, production - other)
+    else:
+        value = fallback
+    return max(0.0, min(cap, value))
+
+
 def is_stale(age_s: float | None, limit_s: float) -> bool:
     """Une mesure est périmée si on ne l'a jamais reçue ou si elle est trop vieille."""
     return age_s is None or age_s > limit_s

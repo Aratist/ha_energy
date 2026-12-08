@@ -125,6 +125,7 @@ from .engine import (
     climate_boost_done,
     cycle_bounds,
     decide,
+    deduced_power,
     estimate_consumption,
     import_only_grid_power,
     in_window,
@@ -142,6 +143,11 @@ _LOGGER = logging.getLogger(__name__)
 STORAGE_VERSION = 1
 # Délai laissé à la clim pour refléter un allumage demandé par le gestionnaire.
 CLIMATE_SETTLE_S = 120
+# Délai laissé à une prise pour mesurer la puissance après un allumage.
+SWITCH_SETTLE_S = 90
+# Au-delà de ce multiple de sa puissance de boost, ce que le compteur voit en
+# plus n'est pas la clim mais un appareil sans capteur (four, plaques…).
+CLIMATE_POWER_CAP = 2.0
 SWITCH_CONF = {LOAD_WATER_HEATER: CONF_WH_SWITCH, LOAD_POOL: CONF_POOL_SWITCH}
 LOAD_CONF = {**SWITCH_CONF, LOAD_CLIMATE: CONF_CLIMATE}
 ACTIVE_ACTIONS = (HVACAction.HEATING, HVACAction.COOLING)
@@ -298,27 +304,7 @@ class EnergyManagerCoordinator(DataUpdateCoordinator[EnergyData]):
         )
         data.price = tariff.price(data.in_offpeak)
 
-        # --- Charges pilotées et mesures ---------------------------------
-        loads: dict[str, Load] = {}
-        managed_consumption = 0.0
-        if conf.get(CONF_WH_SWITCH):
-            if load := self._water_heater_load(now, elapsed, data):
-                loads[LOAD_WATER_HEATER] = load
-                managed_consumption += load.current_power
-        if conf.get(CONF_POOL_SWITCH):
-            if load := self._pool_load(now, elapsed, data):
-                loads[LOAD_POOL] = load
-                managed_consumption += load.current_power
-        if conf.get(CONF_CLIMATE):
-            climate_power, load = self._climate_load(now, data)
-            managed_consumption += climate_power
-            if load:
-                loads[LOAD_CLIMATE] = load
-
-        appliances = self._appliances()
-        data.appliance_power = {a.key: a.power for a in appliances}
-        data.appliances_power = sum(data.appliance_power.values()) + managed_consumption
-
+        # --- Mesures -----------------------------------------------------
         if conf.get(CONF_SOLAR_POWER):
             state = self._state_of(conf[CONF_SOLAR_POWER])
             age = (
@@ -334,13 +320,52 @@ class EnergyManagerCoordinator(DataUpdateCoordinator[EnergyData]):
                 if data.production_stale
                 else self._read_power(conf[CONF_SOLAR_POWER])
             )
+        appliances = self._appliances()
+        data.appliance_power = {a.key: a.power for a in appliances}
+        # Mesure brute du compteur : « réelle » si elle dit vraiment ce que la
+        # maison échange (un compteur « soutirage seul » ne dit rien sous son seuil).
+        raw_grid = self._grid_power()
+        real_grid = (
+            raw_grid
+            if raw_grid is not None
+            and (not conf[CONF_GRID_IMPORT_ONLY] or raw_grid > GRID_IMPORT_THRESHOLD)
+            else None
+        )
+
+        # --- Charges pilotées --------------------------------------------
+        loads: dict[str, Load] = {}
+        managed_consumption = 0.0
+        if conf.get(CONF_WH_SWITCH):
+            if load := self._water_heater_load(now, elapsed, data):
+                loads[LOAD_WATER_HEATER] = load
+                managed_consumption += load.current_power
+        if conf.get(CONF_POOL_SWITCH):
+            if load := self._pool_load(now, elapsed, data):
+                loads[LOAD_POOL] = load
+                managed_consumption += load.current_power
+        if conf.get(CONF_CLIMATE):
+            # Reste de la maison, pour déduire du compteur la puissance de la clim.
+            other = None
+            if not conf.get(CONF_HOUSE_POWER):
+                other = (
+                    conf[CONF_BASELINE]
+                    + sum(data.appliance_power.values())
+                    + managed_consumption
+                )
+            climate_power, load = self._climate_load(now, data, real_grid, other)
+            managed_consumption += climate_power
+            if load:
+                loads[LOAD_CLIMATE] = load
+
+        data.appliances_power = sum(data.appliance_power.values()) + managed_consumption
+
         data.consumption = self._read_power(conf.get(CONF_HOUSE_POWER))
         if data.consumption is None:
             data.consumption = estimate_consumption(conf[CONF_BASELINE], appliances)
             data.consumption += managed_consumption
             data.consumption_estimated = True
 
-        data.grid_power = self._grid_power()
+        data.grid_power = raw_grid
         if data.grid_power is not None and conf[CONF_GRID_IMPORT_ONLY]:
             data.grid_power, data.grid_estimated = import_only_grid_power(
                 data.grid_power,
@@ -501,13 +526,24 @@ class EnergyManagerCoordinator(DataUpdateCoordinator[EnergyData]):
             return None
         is_on = state.state == STATE_ON
         measured = self._read_power(self.conf.get(power_conf))
+        # Puissance réelle apprise à la dernière chauffe : un ballon de 2,5 kW
+        # déclaré à 2 kW démarrerait avec trop peu de soleil.
+        learned = self._state.setdefault("nominal", {})
+        if is_on and measured is not None and measured > nominal / 2:
+            learned[key] = round(measured)
+        nominal = learned.get(key, nominal)
+        since = self._since_change(key, is_on, now)
         current = (measured if measured is not None else nominal) if is_on else 0.0
+        if is_on and since < SWITCH_SETTLE_S:
+            # La prise vient d'être allumée, sa mesure n'a pas encore suivi :
+            # on réserve sa puissance pour ne rien démarrer d'autre dessus.
+            current = max(current, nominal)
         load = Load(
             key=key,
             nominal_power=nominal,
             current_power=current,
             is_on=is_on,
-            seconds_since_change=self._since_change(key, is_on, now),
+            seconds_since_change=since,
             min_on_s=self.conf[CONF_MIN_ON] * 60,
             min_off_s=self.conf[CONF_MIN_OFF] * 60,
         )
@@ -633,7 +669,11 @@ class EnergyManagerCoordinator(DataUpdateCoordinator[EnergyData]):
             return None
 
     def _climate_load(
-        self, now: datetime, data: EnergyData
+        self,
+        now: datetime,
+        data: EnergyData,
+        real_grid: float | None = None,
+        other: float | None = None,
     ) -> tuple[float, Load | None]:
         """Retourne (puissance consommée actuellement, charge « boost » ou None).
 
@@ -649,6 +689,25 @@ class EnergyManagerCoordinator(DataUpdateCoordinator[EnergyData]):
 
         if state is None:
             return consumption, None
+        # Le capteur de puissance d'une clim (estimation du constructeur) suit
+        # avec retard : il garde une valeur après l'arrêt et reste à 0 au
+        # démarrage. Éteinte, elle ne consomme rien ; allumée (ou tout juste
+        # allumée par le gestionnaire), sa puissance est déduite du compteur.
+        boosted = self._state["climate_target"] is not None
+        if state.state == HVACMode.OFF and not boosted:
+            consumption = 0.0
+        elif other is not None:
+            consumption = deduced_power(
+                grid=real_grid,
+                production=data.production,
+                other=other,
+                # Sans soutirage mesurable : en boost on réserve la puissance
+                # de boost ; sinon (allumée à la main) on garde le capteur.
+                fallback=max(measured or 0.0, nominal)
+                if boosted
+                else (nominal if measured is None else measured),
+                cap=max(measured or 0.0, CLIMATE_POWER_CAP * nominal),
+            )
         off = state.state == HVACMode.OFF
         setpoint = state.attributes.get(ATTR_TEMPERATURE)
         target = self._state["climate_target"]
@@ -698,9 +757,7 @@ class EnergyManagerCoordinator(DataUpdateCoordinator[EnergyData]):
         return consumption, Load(
             key=LOAD_CLIMATE,
             nominal_power=nominal,
-            current_power=(measured if measured is not None else nominal)
-            if boosting
-            else 0.0,
+            current_power=consumption if boosting else 0.0,
             is_on=boosting,
             seconds_since_change=self._since_change(LOAD_CLIMATE, boosting, now),
             min_on_s=max(self.conf[CONF_MIN_ON], CLIMATE_MIN_ON) * 60,

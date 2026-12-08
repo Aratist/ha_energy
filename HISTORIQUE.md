@@ -4,6 +4,25 @@ Journal des travaux faits avec Claude, pour reprendre sans relire les anciennes 
 L'état à jour de l'installation est dans [CLAUDE.md](CLAUDE.md) ; ce fichier dit comment on y
 est arrivé et ce qui reste à faire. Aucun secret ici : ils sont dans `secrets.yaml` d'ESPHome.
 
+## 8 décembre 2026 : chauffe-eau et clim sur le même surplus
+
+Demande : trop d'énergie consommée, chauffe-eau et clim qui démarrent ensemble sans soleil pour deux.
+Analyse du 28 novembre au 8 décembre (historique HA, minute par minute) :
+
+- Production 4 à 7 kWh/jour, pointe ≈ 1,3 kW ; surplus au mieux ≈ 900 W. En heures pleines, 65 à
+  90 % de l'énergie du chauffe-eau (2,4 à 2,6 kW réels, déclaré 2 kW) venait du réseau.
+- `sensor.puissance_clim_bas` (estimation Daikin) est en retard : 0 W au démarrage du boost, donc
+  le chauffe-eau démarrait une minute après sur le même surplus (5, 7 et 8 décembre) ; valeur figée
+  (jusqu'à 1,9 kW) après l'arrêt, comptée comme consommation : surplus sous-estimé, rien ne
+  démarrait (7 décembre 14 h 13 : 850 W perdus) ; boost coupé à tort au bout de 20 min.
+- Corrigé dans `energy_manager` (0.2.1) : clim éteinte = 0 W ; allumée, puissance déduite du Linky
+  (`deduced_power`, plafond 2 × boost) ; prise tout juste allumée : puissance réservée 90 s ;
+  puissance réelle du chauffe-eau apprise (`nominal` dans le stockage). Vérifié par les tests du
+  moteur et un essai du coordinateur avec un faux Home Assistant.
+- Le gros de la facture n'est pas pilotable par l'algorithme : recharge des voitures (35 à 40 kWh
+  les nuits de charge), talon de 400 W (≈ 1,10 €/jour en heures pleines), appareil de 2,3 kW de
+  7 h 15 à 8 h 15, clim allumée à la main le matin avant le soleil.
+
 ## 7 décembre 2026 : coût des appareils en heures pleines et creuses
 
 Demande : le coût en euros de chaque appareil dans « Analyse énergie », séparé HP / HC et total.
