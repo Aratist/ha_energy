@@ -17,8 +17,9 @@ views:
       icon: mdi:calendar-today
     - type: markdown
       content: '**Comment lire.** Tout ce qui est acheté au réseau, mesuré par le module Linky. Orange = heures
-        pleines (6 h – 22 h), bleu = heures creuses. Les compteurs « du jour » du gestionnaire repartent de zéro
-        à 6 h.'
+        pleines (6 h – 22 h), bleu = heures creuses, vert = ce que les panneaux ont évité d''acheter (production
+        consommée sur place, au prix de l''heure). Les compteurs « du jour » du gestionnaire repartent de zéro à
+        6 h.'
       grid_options:
         columns: full
     - type: tile
@@ -71,6 +72,8 @@ views:
       icon: mdi:table
     - type: custom:cout-periodes-card
       grid: sensor.linky_energie_soutiree_reseau
+      solar: sensor.izypower_cloud_maison_marignane_production_jour
+      export: sensor.gestionnaire_d_energie_injection_du_jour
       days: 14
       grid_options:
         columns: full
@@ -78,13 +81,13 @@ views:
     column_span: 4
     cards:
     - type: heading
-      heading: '30 derniers jours : heures pleines / heures creuses'
+      heading: '30 derniers jours : heures pleines, heures creuses, solaire'
       heading_style: title
       icon: mdi:chart-bar-stacked
     - type: custom:apexcharts-card
       header:
         show: true
-        title: Coût du réseau par jour (€)
+        title: 'Par jour : payé au réseau et économisé grâce au solaire (€)'
         show_states: false
       graph_span: 30d
       span:
@@ -100,9 +103,10 @@ views:
             columnWidth: 70%
         dataLabels:
           enabled: false
-      yaxis:
-      - min: 0
-        decimals: 2
+        yaxis:
+          min: 0
+          forceNiceScale: true
+          decimalsInFloat: 1
       series:
       - entity: sensor.linky_energie_soutiree_reseau
         name: Heures pleines
@@ -112,6 +116,7 @@ views:
         float_precision: 2
         show:
           legend_value: false
+        stack_group: reseau
         data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
           \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
           \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst k = parseFloat(hass.states['input_number.prix_kwh_heures_pleines'].state),\
@@ -127,6 +132,7 @@ views:
         float_precision: 2
         show:
           legend_value: false
+        stack_group: reseau
         data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
           \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
           \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst k = parseFloat(hass.states['input_number.prix_kwh_heures_creuses'].state),\
@@ -134,12 +140,31 @@ views:
           \ creuse = h >= 22 || h < 6;\n  if (creuse !== true || !(s.change > 0) || s.change > 15) continue;\n \
           \ const j = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();\n  d[j] = (d[j] || 0) + s.change\
           \ * k;\n}\nreturn Object.entries(d).map(([j, v]) => [+j, v]);\n"
+      - entity: sensor.izypower_cloud_maison_marignane_production_jour
+        name: Économisé grâce au solaire
+        type: column
+        color: '#2f9e44'
+        unit: €
+        float_precision: 2
+        show:
+          legend_value: false
+        stack_group: solaire
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: ['sensor.izypower_cloud_maison_marignane_production_jour',\
+          \ 'sensor.gestionnaire_d_energie_injection_du_jour'], period: 'hour', types: ['change'], units: {energy:\
+          \ 'kWh'}});\nconst hp = parseFloat(hass.states['input_number.prix_kwh_heures_pleines'].state);\nconst\
+          \ hc = parseFloat(hass.states['input_number.prix_kwh_heures_creuses'].state);\nconst inj = new Map((r['sensor.gestionnaire_d_energie_injection_du_jour']\
+          \ || []).map((s) => [s.start, Math.max(0, s.change || 0)])), d = {};\nfor (const s of r['sensor.izypower_cloud_maison_marignane_production_jour']\
+          \ || []) {\n  if (!(s.change > 0) || s.change > 15) continue;\n  const t = new Date(s.start), h = t.getHours(),\
+          \ v = Math.max(0, s.change - (inj.get(s.start) || 0));\n  const j = new Date(t.getFullYear(), t.getMonth(),\
+          \ t.getDate()).getTime();\n  d[j] = (d[j] || 0) + v * (h >= 22 || h < 6 ? hc : hp);\n}\nreturn Object.entries(d).map(([j,\
+          \ v]) => [+j, v]);\n"
       grid_options:
         columns: full
     - type: custom:apexcharts-card
       header:
         show: true
-        title: Énergie soutirée par jour (kWh)
+        title: 'Par jour : énergie du réseau et solaire consommé sur place (kWh)'
         show_states: false
       graph_span: 30d
       span:
@@ -155,9 +180,10 @@ views:
             columnWidth: 70%
         dataLabels:
           enabled: false
-      yaxis:
-      - min: 0
-        decimals: 0
+        yaxis:
+          min: 0
+          forceNiceScale: true
+          decimalsInFloat: 0
       series:
       - entity: sensor.linky_energie_soutiree_reseau
         name: Heures pleines
@@ -167,6 +193,7 @@ views:
         float_precision: 2
         show:
           legend_value: false
+        stack_group: reseau
         data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
           \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
           \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst k = 1, d = {};\nfor (const s of\
@@ -182,6 +209,7 @@ views:
         float_precision: 2
         show:
           legend_value: false
+        stack_group: reseau
         data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
           \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
           \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst k = 1, d = {};\nfor (const s of\
@@ -189,6 +217,25 @@ views:
           \ < 6;\n  if (creuse !== true || !(s.change > 0) || s.change > 15) continue;\n  const j = new Date(t.getFullYear(),\
           \ t.getMonth(), t.getDate()).getTime();\n  d[j] = (d[j] || 0) + s.change * k;\n}\nreturn Object.entries(d).map(([j,\
           \ v]) => [+j, v]);\n"
+      - entity: sensor.izypower_cloud_maison_marignane_production_jour
+        name: Solaire consommé sur place
+        type: column
+        color: '#2f9e44'
+        unit: kWh
+        float_precision: 2
+        show:
+          legend_value: false
+        stack_group: solaire
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: ['sensor.izypower_cloud_maison_marignane_production_jour',\
+          \ 'sensor.gestionnaire_d_energie_injection_du_jour'], period: 'hour', types: ['change'], units: {energy:\
+          \ 'kWh'}});\nconst hp = parseFloat(hass.states['input_number.prix_kwh_heures_pleines'].state);\nconst\
+          \ hc = parseFloat(hass.states['input_number.prix_kwh_heures_creuses'].state);\nconst inj = new Map((r['sensor.gestionnaire_d_energie_injection_du_jour']\
+          \ || []).map((s) => [s.start, Math.max(0, s.change || 0)])), d = {};\nfor (const s of r['sensor.izypower_cloud_maison_marignane_production_jour']\
+          \ || []) {\n  if (!(s.change > 0) || s.change > 15) continue;\n  const t = new Date(s.start), h = t.getHours(),\
+          \ v = Math.max(0, s.change - (inj.get(s.start) || 0));\n  const j = new Date(t.getFullYear(), t.getMonth(),\
+          \ t.getDate()).getTime();\n  d[j] = (d[j] || 0) + v * 1;\n}\nreturn Object.entries(d).map(([j, v]) =>\
+          \ [+j, v]);\n"
       grid_options:
         columns: full
   - type: grid
@@ -255,9 +302,10 @@ views:
           show: true
         dataLabels:
           enabled: false
-      yaxis:
-      - min: 0
-        decimals: 1
+        yaxis:
+          min: 0
+          forceNiceScale: true
+          decimalsInFloat: 1
       series:
       - entity: sensor.daikinap85642_consommation_d_energie
         name: Clim du bas
@@ -267,10 +315,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.chauffe_eau_energie_totale
         name: Chauffe-eau
         type: column
@@ -279,10 +330,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.piscine_energie_totale
         name: Pompe piscine
         type: column
@@ -291,10 +345,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.prise_sdb_bas_consommation
         name: Jacuzzi
         type: column
@@ -303,10 +360,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.priseboiteaulettre_consommation
         name: Machine à laver
         type: column
@@ -315,10 +375,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.prise_imprimante_summation_delivered
         name: Imprimante 3D
         type: column
@@ -327,10 +390,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.prise_lampe_imprimante_consommation
         name: Lampe imprimante 3D
         type: column
@@ -339,10 +405,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.prisepompe_summation_delivered
         name: Pompe dehors devant
         type: column
@@ -351,10 +420,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.switch_pompe_consommation
         name: Pompe (interrupteur)
         type: column
@@ -363,10 +435,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.lave_vaisselle_energie
         name: Lave-vaisselle
         type: column
@@ -375,10 +450,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.recharge_voiture_energie
         name: Recharge voiture (estimée)
         type: column
@@ -387,10 +465,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.cuisine_energie
         name: Cuisine (estimée)
         type: column
@@ -399,10 +480,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: day
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
+          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       grid_options:
         columns: full
     - type: custom:apexcharts-card
@@ -421,9 +505,10 @@ views:
           show: true
         dataLabels:
           enabled: false
-      yaxis:
-      - min: 0
-        decimals: 1
+        yaxis:
+          min: 0
+          forceNiceScale: true
+          decimalsInFloat: 1
       series:
       - entity: sensor.daikinap85642_consommation_d_energie
         name: Clim du bas
@@ -433,10 +518,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.chauffe_eau_energie_totale
         name: Chauffe-eau
         type: column
@@ -445,10 +533,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.piscine_energie_totale
         name: Pompe piscine
         type: column
@@ -457,10 +548,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.prise_sdb_bas_consommation
         name: Jacuzzi
         type: column
@@ -469,10 +563,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.priseboiteaulettre_consommation
         name: Machine à laver
         type: column
@@ -481,10 +578,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.prise_imprimante_summation_delivered
         name: Imprimante 3D
         type: column
@@ -493,10 +593,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.prise_lampe_imprimante_consommation
         name: Lampe imprimante 3D
         type: column
@@ -505,10 +608,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.prisepompe_summation_delivered
         name: Pompe dehors devant
         type: column
@@ -517,10 +623,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.switch_pompe_consommation
         name: Pompe (interrupteur)
         type: column
@@ -529,10 +638,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.lave_vaisselle_energie
         name: Lave-vaisselle
         type: column
@@ -541,10 +653,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.recharge_voiture_energie
         name: Recharge voiture (estimée)
         type: column
@@ -553,10 +668,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.cuisine_energie
         name: Cuisine (estimée)
         type: column
@@ -565,10 +683,13 @@ views:
         float_precision: 2
         show:
           legend_value: false
-        statistics:
-          type: change
-          period: hour
-          align: start
+        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
+          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
+          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
+          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
+          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
+          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
+          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       grid_options:
         columns: full
   - type: grid

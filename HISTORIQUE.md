@@ -31,6 +31,11 @@ Analyse du 28 novembre au 8 décembre (historique HA, minute par minute) :
 - Onglet `elec` du tableau Aperçu : les 12 appareils du tableau Énergie dans « Analyse », la
   répartition et le graphique de statistiques (l'entité morte `sensor.prisejacuzzi_puissance_2` est
   retirée), plus les deux tableaux de coût.
+- Économie solaire ajoutée : colonne « Économie solaire » de `cout-periodes-card` (options `solar` et
+  `export`) et barres vertes des graphiques par jour. Calcul : production − injection estimée, heure
+  par heure, au prix de l'heure. Les barres empilées d'apexcharts demandent une valeur par jour ou
+  par heure pour chaque série, même nulle (`data_generator`), et l'axe via `apex_config.yaxis`
+  (l'axe de la carte coupe les barres empilées).
 
 ## 7 décembre 2026 : coût des appareils en heures pleines et creuses
 

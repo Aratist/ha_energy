@@ -245,6 +245,10 @@ customElements.define("cout-appareils-card", CoutAppareilsCard);
  *   type: custom:cout-periodes-card
  *   grid: sensor.linky_energie_soutiree_reseau
  *   days: 14            # nombre de jours détaillés
+ *   solar: sensor.production_solaire_jour     # facultatif : production solaire (kWh)
+ *   export: sensor.injection_du_jour          # facultatif : surplus injecté (kWh), retiré de la production
+ *                       # Ajoute la colonne « Économie solaire » : énergie solaire consommée sur
+ *                       # place, heure par heure, au prix du réseau à cette heure-là.
  *   (price_hp, price_hc, hc_start, hc_end : comme la carte par appareil)
  */
 class CoutPeriodesCard extends HTMLElement {
@@ -275,7 +279,8 @@ class CoutPeriodesCard extends HTMLElement {
       const stats = await this._hass.callWS({
         type: "recorder/statistics_during_period",
         start_time: midnight(y, m, 1, tz).toISOString(),
-        statistic_ids: [c.grid], period: "hour", types: ["change"], units: { energy: "kWh" },
+        statistic_ids: [c.grid, c.solar, c.export].filter(Boolean),
+        period: "hour", types: ["change"], units: { energy: "kWh" },
       });
       const hp = parseFloat(this._hass.states[c.price_hp]?.state), hc = parseFloat(this._hass.states[c.price_hc]?.state);
       const isHc = (h) => (c.hc_start > c.hc_end ? h >= c.hc_start || h < c.hc_end : h >= c.hc_start && h < c.hc_end);
@@ -285,14 +290,27 @@ class CoutPeriodesCard extends HTMLElement {
         if (typeof v !== "number" || v <= 0 || v > 15) continue;
         const p = partsIn(new Date(s.start), tz);
         const k = `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
-        const d = days.get(k) || { eHp: 0, eHc: 0 };
+        const d = days.get(k) || { eHp: 0, eHc: 0, sE: 0, sC: 0 };
         if (isHc(p.hour)) d.eHc += v; else d.eHp += v;
         days.set(k, d);
+      }
+      if (c.solar) {
+        // Solaire consommé sur place = production − injection, heure par heure
+        const exp = new Map((stats[c.export] || []).map((s) => [new Date(s.start).getTime(), Math.max(0, s.change || 0)]));
+        for (const s of stats[c.solar] || []) {
+          if (typeof s.change !== "number" || s.change <= 0 || s.change > 15) continue;
+          const t = new Date(s.start).getTime(), v = Math.max(0, s.change - (exp.get(t) || 0));
+          const p = partsIn(new Date(t), tz);
+          const k = `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
+          const d = days.get(k) || { eHp: 0, eHc: 0, sE: 0, sC: 0 };
+          d.sE += v; d.sC += v * (isHc(p.hour) ? hc : hp);
+          days.set(k, d);
+        }
       }
       const key = (date) => { const p = partsIn(date, tz); return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`; };
       const noon = new Date(midnight(t.year, t.month, t.day, tz).getTime() + 12 * 3600000);
       const back = (n) => key(new Date(noon.getTime() - n * 86400000));
-      const total = (keys) => keys.reduce((a, k) => { const d = days.get(k); if (d) { a.eHp += d.eHp; a.eHc += d.eHc; a.n++; } return a; }, { eHp: 0, eHc: 0, n: 0 });
+      const total = (keys) => keys.reduce((a, k) => { const d = days.get(k); if (d) { a.eHp += d.eHp; a.eHc += d.eHc; a.sE += d.sE; a.sC += d.sC; if (d.eHp + d.eHc > 0) a.n++; } return a; }, { eHp: 0, eHc: 0, sE: 0, sC: 0, n: 0 });
       const fmt = new Intl.DateTimeFormat("fr-FR", { timeZone: tz, weekday: "short", day: "numeric", month: "short" });
       const daily = [];
       for (let i = 0; i < c.days; i++) {
@@ -307,7 +325,7 @@ class CoutPeriodesCard extends HTMLElement {
         { name: "Ce mois", ...total(all.filter((k) => k.startsWith(cur))) },
         { name: "Mois dernier", ...total(all.filter((k) => k.startsWith(prev))) },
       ];
-      this._data = { daily, sums, hp, hc };
+      this._data = { daily, sums, hp, hc, solar: !!c.solar };
     } catch (e) { this._error = e.message || String(e); }
     this._loading = false;
     this._render();
@@ -321,8 +339,8 @@ class CoutPeriodesCard extends HTMLElement {
     else if (d) {
       const cell = (e, p, cls) => `<td class="num ${cls}">${euro(e * p)}<small>${kwh(e)}</small></td>`;
       const row = (r, avg) => `<tr><td>${r.name}${avg && r.n > 1 ? `<small>${euro((r.eHp * d.hp + r.eHc * d.hc) / r.n)} par jour (${r.n} j)</small>` : ""}</td>
-        ${cell(r.eHp, d.hp, "hp")}${cell(r.eHc, d.hc, "hc")}<td class="num tot">${euro(r.eHp * d.hp + r.eHc * d.hc)}<small>${kwh(r.eHp + r.eHc)}</small></td></tr>`;
-      const head = (l) => `<thead><tr><th>${l}</th><th class="num hp">Heures pleines</th><th class="num hc">Heures creuses</th><th class="num">Total</th></tr></thead>`;
+        ${cell(r.eHp, d.hp, "hp")}${cell(r.eHc, d.hc, "hc")}<td class="num tot">${euro(r.eHp * d.hp + r.eHc * d.hc)}<small>${kwh(r.eHp + r.eHc)}</small></td>${d.solar ? `<td class="num sol">${euro(r.sC)}<small>${kwh(r.sE)}</small></td>` : ""}</tr>`;
+      const head = (l) => `<thead><tr><th>${l}</th><th class="num hp">Heures pleines</th><th class="num hc">Heures creuses</th><th class="num">Total payé</th>${d.solar ? '<th class="num sol">Économie solaire</th>' : ""}</tr></thead>`;
       body = `<table>${head("Période")}<tbody class="sums">${d.sums.map((r) => row(r, true)).join("")}</tbody></table>
         <table>${head("Jour")}<tbody>${d.daily.map((r) => row(r, false)).join("")}</tbody></table>`;
     }
@@ -336,7 +354,7 @@ class CoutPeriodesCard extends HTMLElement {
         .num{text-align:right;white-space:nowrap}
         td small{display:block;font-size:.75rem;color:var(--secondary-text-color);font-weight:400}
         th.hp,td.hp{color:#e8590c} th.hc,td.hc{color:#1c7ed6}
-        td.tot,.sums td{font-weight:600}
+        td.tot,.sums td{font-weight:600} th.sol,td.sol{color:#2f9e44}
         .msg{padding:16px 0;color:var(--secondary-text-color)} .err{color:var(--error-color)}
       </style>
       <ha-card><h2>${c.title || ""}</h2>${body}</ha-card>`;
