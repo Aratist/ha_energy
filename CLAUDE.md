@@ -98,7 +98,7 @@ sans couper DTR/RTS redémarre la carte et interrompt un appairage en cours.
   `sensor.prix_electricite_actuel` (aide Modèle : `input_number.prix_kwh_heures_creuses` /
   `_pleines` selon `binary_sensor.heures_creuses` ; ces aides servent, ne pas les supprimer) ;
   injection = estimation `sensor.gestionnaire_d_energie_injection_du_jour` (revente 0 €) ;
-  solaire = production du jour IzyPower + Forecast.Solar ; 10 appareils mesurés.
+  solaire = production du jour IzyPower + Forecast.Solar ; 11 appareils (dont 2 estimés).
   L'application Linky (Enedis, J-1) importe toujours `linky:<PRM>` (prix HP/HC à jour) mais
   n'est plus utilisée par le tableau. `sensor.linky_energie_soutiree` (ancien module) est mort.
   Historique de `sensor.linky_energie_soutiree_reseau` reconstitué du 5 au 23 novembre 2026 à
@@ -135,14 +135,19 @@ Les modèles ESPHome cités plus haut y sont, dans `linky/`, `madoka/` et `tesla
 - Frises de l'onglet « Aujourd'hui » : « Appareils pilotés : en marche » et « Pourquoi le
   gestionnaire a décidé ainsi » (une ligne par appareil, jamais de ligne « raison ») ; « Autres
   appareils : en marche » utilise des aides Modèle basées sur la puissance
-  (`binary_sensor.machine_a_laver_en_marche`, `jacuzzi_en_chauffe`, `lave_vaisselle_en_marche`,
+  (`binary_sensor.machine_a_laver_en_marche`, `jacuzzi_en_chauffe`,
   `imprimante_3d_en_marche`, `pompe_dehors_devant_en_marche`, `pompe_interrupteur_en_marche`,
   `appareils_sans_capteur_en_marche`), car ces prises restent toujours allumées.
 - Appareils mesurés déclarés dans `energy_manager` : jacuzzi, machine à laver, imprimante 3D et
-  sa lampe, prise dehors devant (pompe), pompe (interrupteur `light.switch_pompe`), lave-vaisselle (prise de l'ancien grille-pain, renommée
-  le 2 décembre 2026 : appareil « Prise Lave-vaisselle », entités `*.lave_vaisselle_*`, historique conservé ;
-  « en marche » au-dessus de 10 W, puissance habituelle 2 000 W dans `energy_manager`).
-- Graphiques de consommation : toutes les prises connectées avec mesure (y compris lave-vaisselle).
+  sa lampe, prise dehors devant (pompe), pompe (interrupteur `light.switch_pompe`).
+- **Prise défectueuse, à ne pas réutiliser** : la prise Zigbee TS011F de l'ancien grille-pain, devenue
+  « Prise Lave-vaisselle » (entités `*.lave_vaisselle_*`), a été retirée définitivement le 9 décembre
+  2026 : elle a décroché du réseau et coupé le lave-vaisselle en pleine chauffe (1 900 W), après
+  d'autres pannes. Le lave-vaisselle est branché au mur, sans mesure. Si l'utilisateur parle de la
+  rebrancher, **lui rappeler qu'il a eu beaucoup de problèmes avec cette prise**.
+  `automation.rappel_prise_defectueuse_rebranchee` le notifie si elle réapparaît dans ZHA
+  (appareil renommé « Prise défectueuse (ex lave-vaisselle) - ne pas réutiliser », gardé pour cela).
+- Graphiques de consommation : toutes les prises connectées avec mesure.
   La clim du haut (relais Madoka) n'a pas de mesure de puissance : seulement dans « Allumage ».
 - Onglet « Appareils » : carte maison `custom:cout-appareils-card`
   ([examples/www/cout-appareils-card.js](examples/www/cout-appareils-card.js), copiée dans
@@ -159,7 +164,7 @@ Les modèles ESPHome cités plus haut y sont, dans `linky/`, `madoka/` et `tesla
   (`cout-appareils-card` avec `grid:` = ligne « Reste de la maison » et total facturé ; kWh par
   appareil par jour et par heure). Les deux cartes maison sont dans le même fichier
   `cout-appareils-card.js`. L'onglet `elec` du tableau Aperçu affiche aussi ces deux tableaux et les
-  12 appareils du tableau Énergie dans ses graphiques.
+  appareils du tableau Énergie (11 depuis le retrait du lave-vaisselle) dans ses graphiques.
 - Une entité `climate` s'y affiche en courbe de température. Chaque clim passe donc par un
   capteur binaire (aide Modèle) : `binary_sensor.clim_bas_allumee` et
   `binary_sensor.clim_haut_allumee`, allumés quand la clim n'est pas `off`.

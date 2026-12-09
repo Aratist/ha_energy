@@ -23,6 +23,18 @@ Analyse du 28 novembre au 8 décembre (historique HA, minute par minute) :
   les nuits de charge), talon de 400 W (≈ 1,10 €/jour en heures pleines), appareil de 2,3 kW de
   7 h 15 à 8 h 15, clim allumée à la main le matin avant le soleil.
 
+## 9 décembre 2026 : prise du lave-vaisselle retirée définitivement
+
+- À 1 h 05 le lave-vaisselle chauffe (1 900 W, 7,5 A) ; à 1 h 16 la prise ne répond plus et le Linky
+  perd 2 000 W ; aucun disjoncteur n'a sauté, aucune commande de HA. L'utilisateur avait déjà eu
+  des problèmes avec cette prise : il la retire définitivement.
+- Retirée du tableau Énergie, de `energy_manager`, des tableaux de bord (onglet « Lave-vaisselle »
+  supprimé) ; aide `binary_sensor.lave_vaisselle_en_marche` supprimée. Appareil ZHA gardé et
+  renommé, avec `automation.rappel_prise_defectueuse_rebranchee` (notification si elle revient).
+- « Switch pompe » aussi muet depuis 1 h 06 : l'utilisateur va le réappairer sur place.
+- L'impression programmée de 1 h n'a pas démarré : prise allumée à 1 h 00, imprimante restée
+  indisponible dans HA jusqu'à 14 h 14. Cause non cherchée.
+
 ## 8 décembre 2026 : tableau de bord « Coûts énergie »
 
 - Nouveau tableau `energie-couts` ([examples/couts.yaml](examples/couts.yaml)) : coûts et kWh, HP / HC,

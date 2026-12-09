@@ -442,25 +442,10 @@ views:
           // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
           \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
           \ m.get(d.getTime()) || 0]);\nreturn out;\n"
-      - entity: sensor.lave_vaisselle_energie
-        name: Lave-vaisselle
-        type: column
-        color: '#d6336c'
-        unit: kWh
-        float_precision: 2
-        show:
-          legend_value: false
-        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
-          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
-          \ period: 'day', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
-          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
-          // Une valeur par jour, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d = new\
-          \ Date(start); d.setHours(0, 0, 0, 0);\nfor (; d < end; d.setDate(d.getDate() + 1)) out.push([d.getTime(),\
-          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.recharge_voiture_energie
         name: Recharge voiture (estimée)
         type: column
-        color: '#868e96'
+        color: '#d6336c'
         unit: kWh
         float_precision: 2
         show:
@@ -475,7 +460,7 @@ views:
       - entity: sensor.cuisine_energie
         name: Cuisine (estimée)
         type: column
-        color: '#fab005'
+        color: '#868e96'
         unit: kWh
         float_precision: 2
         show:
@@ -645,25 +630,10 @@ views:
           // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
           \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
           \ m.get(d.getTime()) || 0]);\nreturn out;\n"
-      - entity: sensor.lave_vaisselle_energie
-        name: Lave-vaisselle
-        type: column
-        color: '#d6336c'
-        unit: kWh
-        float_precision: 2
-        show:
-          legend_value: false
-        data_generator: "const r = await hass.callWS({type: 'recorder/statistics_during_period',\n  start_time:\
-          \ new Date(start).toISOString(), end_time: new Date(end).toISOString(),\n  statistic_ids: [entity.entity_id],\
-          \ period: 'hour', types: ['change'], units: {energy: 'kWh'}});\nconst m = new Map((r[entity.entity_id]\
-          \ || []).map((s) => [new Date(s.start).getTime(), s.change > 0 && s.change < 100 ? s.change : 0]));\n\
-          // Une valeur par heure, même nulle : sans cela les barres empilées se décalent.\nconst out = [], d =\
-          \ new Date(start); d.setMinutes(0, 0, 0);\nfor (; d < end; d.setTime(d.getTime() + 3600000)) out.push([d.getTime(),\
-          \ m.get(d.getTime()) || 0]);\nreturn out;\n"
       - entity: sensor.recharge_voiture_energie
         name: Recharge voiture (estimée)
         type: column
-        color: '#868e96'
+        color: '#d6336c'
         unit: kWh
         float_precision: 2
         show:
@@ -678,7 +648,7 @@ views:
       - entity: sensor.cuisine_energie
         name: Cuisine (estimée)
         type: column
-        color: '#fab005'
+        color: '#868e96'
         unit: kWh
         float_precision: 2
         show:

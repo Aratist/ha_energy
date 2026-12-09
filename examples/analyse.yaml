@@ -177,8 +177,6 @@ views:
         name: Machine à laver
       - entity: binary_sensor.jacuzzi_en_chauffe
         name: Jacuzzi (chauffe)
-      - entity: binary_sensor.lave_vaisselle_en_marche
-        name: Lave-vaisselle
       - entity: binary_sensor.imprimante_3d_en_marche
         name: Imprimante 3D
       - entity: switch.prise_lampe_3dprinter
@@ -565,9 +563,6 @@ views:
       - entity: sensor.prisepompe_puissance
         name: Prise dehors devant (pompe)
         color: '#26a69a'
-      - entity: sensor.lave_vaisselle_puissance
-        name: Lave-vaisselle
-        color: '#d81b60'
       - entity: sensor.switch_pompe_puissance
         name: Pompe (interrupteur)
         color: '#8d6e63'
@@ -726,9 +721,6 @@ views:
       - entity: sensor.prisepompe_summation_delivered
         name: Prise dehors devant (pompe)
         color: '#26a69a'
-      - entity: sensor.lave_vaisselle_energie
-        name: Lave-vaisselle
-        color: '#d81b60'
       - entity: sensor.switch_pompe_consommation
         name: Pompe (interrupteur)
         color: '#8d6e63'
@@ -793,9 +785,6 @@ views:
       - entity: sensor.prisepompe_summation_delivered
         name: Prise dehors devant (pompe)
         color: '#26a69a'
-      - entity: sensor.lave_vaisselle_energie
-        name: Lave-vaisselle
-        color: '#d81b60'
       - entity: sensor.switch_pompe_consommation
         name: Pompe (interrupteur)
         color: '#8d6e63'
