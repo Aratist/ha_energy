@@ -4,12 +4,12 @@ Journal des travaux faits avec Claude, pour reprendre sans relire les anciennes 
 L'état à jour de l'installation est dans [CLAUDE.md](CLAUDE.md) ; ce fichier dit comment on y
 est arrivé et ce qui reste à faire. Aucun secret ici : ils sont dans `secrets.yaml` d'ESPHome.
 
-## 10 décembre 2026 : arrosage retiré du gestionnaire
+## 10 décembre 2026 : arrosage mesuré, jamais piloté
 
-Demande : ne pas utiliser l'arrosage dans le module énergie. Les deux pompes (« Prise dehors
-devant (pompe) » et « Pompe (interrupteur) ») ont été retirées des appareils d'`energy_manager`
-(options → Appareils → Retirer) ; leurs capteurs « … : puissance » du gestionnaire ont disparu.
-Elles restent mesurées dans le tableau Énergie et les graphiques d'analyse.
+Demande : ne pas piloter l'arrosage depuis le module énergie, mais garder sa consommation. Les
+deux pompes (« Prise dehors devant (pompe) », « Pompe (interrupteur) ») restent des appareils
+mesurés d'`energy_manager` (lecture seule : le gestionnaire ne commande que la clim du bas, la
+piscine et le chauffe-eau). Retirées puis remises le même jour après précision de l'utilisateur.
 
 ## 8 décembre 2026 : chauffe-eau et clim sur le même surplus
 
