@@ -35,3 +35,13 @@ This repository contains a Home Assistant custom integration (Python) in `custom
 2. Identify the actual stack and conventions used in the codebase.
 3. Make the smallest valid change for the requested task.
 4. Validate with the most relevant command and report the outcome clearly.
+
+## Versions et changelog
+
+- Versionnement SemVer (0.x), numéros et non identifiants de commit : la version est dans
+  `custom_components/energy_manager/manifest.json`, chaque version a un tag `vX.Y.Z` et une release GitHub.
+- Tout changement de l'intégration (`custom_components/`) : augmenter la version (correctif = 0.2.x,
+  fonction ou changement de comportement = 0.x.0), ajouter une section en tête de [CHANGELOG.md](CHANGELOG.md)
+  (Ajouté / Modifié / Corrigé), lancer `python -m pytest tests` (`test_release.py` vérifie la cohérence),
+  commiter et pousser, puis `scripts/release.sh` (tag + release, notes tirées du changelog).
+- Les tableaux de bord et cartes de `examples/` ne changent pas la version.
