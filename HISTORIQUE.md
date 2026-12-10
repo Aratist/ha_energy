@@ -23,6 +23,16 @@ Analyse du 28 novembre au 8 décembre (historique HA, minute par minute) :
   les nuits de charge), talon de 400 W (≈ 1,10 €/jour en heures pleines), appareil de 2,3 kW de
   7 h 15 à 8 h 15, clim allumée à la main le matin avant le soleil.
 
+## 10 décembre 2026 : Zigbee absent après redémarrage du PC
+
+- ZHA (« Zigbee (Sonoff ZBDongle-E) », clé SONOFF Dongle Plus V2 sur `/dev/ttyACM0`) en `setup_retry` :
+  « serial port locked by another application ». Coupable : l'add-on **Silicon Labs Multiprotocol**
+  (déprécié, démarrage automatique), qui prenait le port au démarrage sans pouvoir parler à la clé
+  (« secondary seems unresponsive » : la clé a le firmware Zigbee EZSP, pas le multiprotocole).
+- Add-on arrêté et passé en démarrage **manuel** ; ZHA rechargé, appareils revenus. Ne pas le
+  relancer : avec `autoflash_firmware`, il pourrait reflasher la clé et casser le réseau Zigbee.
+  L'intégration OTBR « Silicon Labs Multiprotocol » reste en échec (inutile, à supprimer un jour).
+
 ## 10 décembre 2026 : clim et chauffe-eau encore ensemble
 
 Signalé par l'utilisateur : à 12 h 20 la clim a démarré alors que le chauffe-eau tournait. La
