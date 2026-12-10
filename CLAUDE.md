@@ -139,7 +139,9 @@ Les modèles ESPHome cités plus haut y sont, dans `linky/`, `madoka/` et `tesla
   `imprimante_3d_en_marche`, `pompe_dehors_devant_en_marche`, `pompe_interrupteur_en_marche`,
   `appareils_sans_capteur_en_marche`), car ces prises restent toujours allumées.
 - Appareils mesurés déclarés dans `energy_manager` : jacuzzi, machine à laver, imprimante 3D et
-  sa lampe, prise dehors devant (pompe), pompe (interrupteur `light.switch_pompe`).
+  sa lampe. **Pas l'arrosage** : les pompes (prise dehors devant, interrupteur `light.switch_pompe`)
+  ont été retirées du gestionnaire le 10 décembre 2026 à la demande de l'utilisateur ; ne pas les
+  y remettre (elles restent dans le tableau Énergie et les graphiques).
 - **Prise défectueuse, à ne pas réutiliser** : la prise Zigbee TS011F de l'ancien grille-pain, devenue
   « Prise Lave-vaisselle » (entités `*.lave_vaisselle_*`), a été retirée définitivement le 9 décembre
   2026 : elle a décroché du réseau et coupé le lave-vaisselle en pleine chauffe (1 900 W), après
