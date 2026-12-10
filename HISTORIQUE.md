@@ -32,6 +32,9 @@ Analyse du 28 novembre au 8 décembre (historique HA, minute par minute) :
 - Add-on arrêté et passé en démarrage **manuel** ; ZHA rechargé, appareils revenus. Ne pas le
   relancer : avec `autoflash_firmware`, il pourrait reflasher la clé et casser le réseau Zigbee.
   L'intégration OTBR « Silicon Labs Multiprotocol » reste en échec (inutile, à supprimer un jour).
+- Garde-fous : add-on en démarrage manuel et sans chien de garde ; `automation.alerte_reseau_zigbee_hors_ligne`
+  notifie si les prises imprimante, dehors devant et machine à laver sont indisponibles ensemble 10 min
+  (aussi vérifié 10 min après chaque démarrage de HA).
 
 ## 10 décembre 2026 : clim et chauffe-eau encore ensemble
 
