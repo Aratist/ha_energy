@@ -130,6 +130,7 @@ from .engine import (
     import_only_grid_power,
     in_window,
     period_start,
+    remembered_unmeasured,
     is_stale,
     unmeasured_power,
     night_skip_threshold,
@@ -223,6 +224,8 @@ class EnergyManagerCoordinator(DataUpdateCoordinator[EnergyData]):
         self._observed: dict[str, tuple[bool, datetime]] = {}
         self._last_tick: datetime | None = None
         self._wh_idle_since: datetime | None = None
+        # (instant, W) des appareils sans capteur vus tant que le compteur mesurait.
+        self._unmeasured_seen: list[tuple[float, float]] = []
 
     @property
     def configured_loads(self) -> list[str]:
@@ -366,6 +369,21 @@ class EnergyManagerCoordinator(DataUpdateCoordinator[EnergyData]):
             data.consumption_estimated = True
 
         data.grid_power = raw_grid
+        if (
+            data.consumption_estimated
+            and raw_grid is not None
+            and conf[CONF_GRID_IMPORT_ONLY]
+            and real_grid is None
+        ):
+            # Compteur retombé à 0 : il ne dit plus ce que la maison consomme.
+            # Un appareil sans capteur vu juste avant tourne sans doute encore ;
+            # sans cela le surplus serait surestimé et une charge redémarrerait
+            # pour rien. Sans soutirage, la maison ne dépasse pas la production.
+            held = remembered_unmeasured(self._unmeasured_seen, now.timestamp())
+            data.unmeasured = max(
+                0.0, min(held, (data.production or 0.0) - data.consumption)
+            )
+            data.consumption += data.unmeasured
         if data.grid_power is not None and conf[CONF_GRID_IMPORT_ONLY]:
             data.grid_power, data.grid_estimated = import_only_grid_power(
                 data.grid_power,
@@ -383,6 +401,8 @@ class EnergyManagerCoordinator(DataUpdateCoordinator[EnergyData]):
                 data.consumption, data.grid_power, data.production or 0.0
             )
             data.consumption += data.unmeasured
+            self._unmeasured_seen.append((now.timestamp(), data.unmeasured))
+            del self._unmeasured_seen[:-40]
 
         # --- Décision ----------------------------------------------------
         managed: list[Load] = []

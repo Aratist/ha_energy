@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
+from statistics import median
 
 from .const import LOAD_CLIMATE, LOAD_POOL, LOAD_WATER_HEATER
 
@@ -235,6 +236,27 @@ def deduced_power(
     return max(0.0, min(cap, value))
 
 
+def remembered_unmeasured(
+    samples: list[tuple[float, float]],
+    now: float,
+    *,
+    window_s: float = 180.0,
+    max_age_s: float = 900.0,
+) -> float:
+    """Puissance des appareils sans capteur à retenir quand le compteur ne
+    mesure plus rien (compteur « soutirage seul » retombé à 0).
+
+    `samples` = (instant, puissance non mesurée) relevés tant que le soutirage
+    était réel. Un appareil sans capteur vu juste avant tourne sans doute
+    encore : on garde la médiane des `window_s` dernières secondes de relevés
+    (insensible à un pic isolé) pendant `max_age_s`, puis on l'oublie.
+    """
+    if not samples or now - samples[-1][0] > max_age_s:
+        return 0.0
+    last = samples[-1][0]
+    return median(v for t, v in samples if last - t <= window_s)
+
+
 def is_stale(age_s: float | None, limit_s: float) -> bool:
     """Une mesure est périmée si on ne l'a jamais reçue ou si elle est trop vieille."""
     return age_s is None or age_s > limit_s
@@ -288,6 +310,17 @@ def decide(
 
     ordered = [l for l in loads if must_run(l)] + [l for l in loads if not must_run(l)]
 
+    # Une charge en marche qu'on ne peut pas encore arrêter (durée minimale de
+    # marche) consomme quoi qu'on décide : sa puissance est retirée d'emblée,
+    # pour qu'une charge plus prioritaire ne démarre pas sur le même surplus.
+    locked = {
+        l.key
+        for l in ordered
+        if l.is_on and not must_run(l) and l.seconds_since_change < l.min_on_s
+    }
+    if budget is not None:
+        budget -= sum(l.current_power for l in ordered if l.key in locked)
+
     for load in ordered:
         if load.done:
             want, reason = False, REASON_DONE
@@ -298,7 +331,11 @@ def decide(
         else:
             start = rentable_fraction if load.start_fraction is None else load.start_fraction
             keep = start if load.keep_fraction is None else load.keep_fraction
-            if load.is_on:
+            if load.key in locked:
+                # Sa puissance est déjà retirée du budget : on la lui rend
+                # pour juger si elle garde assez de soleil.
+                want = budget + load.current_power >= keep * load.current_power - max_import
+            elif load.is_on:
                 want = budget >= keep * load.current_power - max_import
             else:
                 want = budget >= start * load.nominal_power
@@ -309,7 +346,7 @@ def decide(
             if load.seconds_since_change < min_s:
                 want, reason = load.is_on, REASON_HOLD
 
-        if want and budget is not None:
+        if want and budget is not None and load.key not in locked:
             budget -= load.current_power if load.is_on else load.nominal_power
 
         decisions[load.key] = Decision(want, reason)

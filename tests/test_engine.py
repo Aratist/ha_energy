@@ -416,3 +416,51 @@ def test_started_climate_reserves_surplus_from_water_heater():
     )
     assert result["climate"].on
     assert not result["water_heater"].on
+
+
+# --- Charge verrouillée par sa durée minimale de marche --------------------
+
+
+def test_priority_load_does_not_start_on_surplus_of_locked_load():
+    """10/12 12 h 20 : chauffe-eau lancé depuis 90 s (10 min minimum), 1185 W
+    disponibles. La clim, prioritaire, ne doit pas démarrer par-dessus."""
+    loads = [
+        Load("climate", 1000, 0, False, 9999, start_fraction=0.7, keep_fraction=0.5),
+        Load("water_heater", 2400, 2361, True, 90, min_on_s=600),
+    ]
+    result = engine.decide(
+        loads, 1185, in_offpeak=False, seconds_left_in_cycle=36000,
+        rentable_fraction=0.25, margin=100, max_import=300,
+    )
+    assert not result["climate"].on
+    assert result["water_heater"].on
+
+
+def test_priority_load_takes_over_once_lock_ends():
+    loads = [
+        Load("climate", 1000, 0, False, 9999, start_fraction=0.7, keep_fraction=0.5),
+        Load("water_heater", 2400, 2361, True, 700, min_on_s=600),
+    ]
+    result = engine.decide(
+        loads, 1185, in_offpeak=False, seconds_left_in_cycle=36000,
+        rentable_fraction=0.25, margin=100, max_import=300,
+    )
+    assert result["climate"].on
+    assert not result["water_heater"].on
+
+
+def test_locked_load_alone_keeps_surplus_reason():
+    loads = [Load("water_heater", 2400, 2361, True, 90, min_on_s=600)]
+    result = engine.decide(
+        loads, 1185, in_offpeak=False, seconds_left_in_cycle=36000,
+        rentable_fraction=0.25, margin=100, max_import=300,
+    )
+    assert result["water_heater"] == engine.Decision(True, engine.REASON_SURPLUS)
+
+
+def test_remembered_unmeasured():
+    samples = [(0, 3000), (100, 700), (130, 720), (160, 690), (190, 710)]
+    # médiane des 3 dernières minutes : le pic de 3 kW, plus ancien, est ignoré
+    assert engine.remembered_unmeasured(samples, 200) == 705
+    assert engine.remembered_unmeasured(samples, 190 + 901) == 0
+    assert engine.remembered_unmeasured([], 0) == 0

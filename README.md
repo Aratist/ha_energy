@@ -65,6 +65,11 @@ Toutes les 30 s :
    − reste de la maison, plafonnée à 2 × la puissance de boost) ; sans soutirage mesurable, un
    boost réserve sa puissance de boost. Le chauffe-eau ne démarre donc jamais sur le surplus
    que la clim vient de prendre.
+   **Durée minimale de marche** : une charge qui vient de démarrer et ne peut pas encore être
+   arrêtée garde sa puissance réservée ; une charge plus prioritaire attend la fin de ce délai
+   pour prendre sa place (les deux ne tournent pas ensemble).
+   **Compteur à 0** (compteur « soutirage seul ») : un appareil sans capteur vu juste avant est
+   supposé tourner encore pendant 15 min, pour ne pas relancer une charge sur un surplus fictif.
 5. **Chauffe-eau** : sa puissance réelle est apprise à chaque chauffe (elle remplace la puissance
    déclarée dans le calcul de la part solaire) ; avec un capteur de puissance, une consommation nulle pendant 10 min
    alors qu'il est alimenté signifie « ballon chaud » ; en heures creuses ce signal est

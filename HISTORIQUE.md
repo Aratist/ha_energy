@@ -23,6 +23,19 @@ Analyse du 28 novembre au 8 décembre (historique HA, minute par minute) :
   les nuits de charge), talon de 400 W (≈ 1,10 €/jour en heures pleines), appareil de 2,3 kW de
   7 h 15 à 8 h 15, clim allumée à la main le matin avant le soleil.
 
+## 10 décembre 2026 : clim et chauffe-eau encore ensemble
+
+Signalé par l'utilisateur : à 12 h 20 la clim a démarré alors que le chauffe-eau tournait. La
+correction du 8 ne couvrait que l'ordre inverse (clim puis chauffe-eau). Deux causes, corrigées (0.2.2) :
+
+- Le chauffe-eau, lancé à 12 h 18, était dans ses 10 min de marche minimale : la clim, prioritaire,
+  a pris le surplus qu'il consommait sans pouvoir l'arrêter. `decide()` retire maintenant d'emblée
+  la puissance des charges verrouillées ; la clim prend le relais à la fin du délai.
+- À 12 h 03 et 12 h 18 le chauffe-eau a démarré sur un surplus fictif : ≈ 700 W d'un appareil sans
+  capteur, invisibles quand le Linky est à 0. Après l'arrêt le gestionnaire les oubliait et
+  recommençait. Il retient maintenant le non-mesuré vu juste avant pendant 15 min
+  (`remembered_unmeasured`, médiane de 3 min). Le premier essai raté reste inévitable.
+
 ## 9 décembre 2026 : prise du lave-vaisselle retirée définitivement
 
 - À 1 h 05 le lave-vaisselle chauffe (1 900 W, 7,5 A) ; à 1 h 16 la prise ne répond plus et le Linky
