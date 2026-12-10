@@ -1,0 +1,43 @@
+# Crée les tags vX.Y.Z et les releases GitHub à partir de manifest.json et de CHANGELOG.md :
+# HACS affiche alors la version (0.2.2) et non un identifiant de commit.
+# Se lance à chaque push qui touche le manifeste, ou à la main (Actions > Release > Run workflow).
+# Les versions déjà publiées sont ignorées ; une version absente est datée du dernier commit où le
+# manifeste la portait.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [custom_components/energy_manager/manifest.json, CHANGELOG.md]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publier les versions manquantes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          declare -A commit_of
+          for c in $(git rev-list --first-parent HEAD -- custom_components/energy_manager/manifest.json); do
+            v=$(git show "$c:custom_components/energy_manager/manifest.json" | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p')
+            [ -n "${commit_of[$v]:-}" ] || commit_of[$v]=$c   # le plus récent d'abord
+          done
+          latest=$(sed -n 's/^## \[\([0-9][^]]*\)\].*/\1/p' CHANGELOG.md | head -1)
+          for v in $(sed -n 's/^## \[\([0-9][^]]*\)\].*/\1/p' CHANGELOG.md | tac); do
+            git rev-parse -q --verify "refs/tags/v$v" >/dev/null && continue
+            sha=${commit_of[$v]:-}
+            [ -n "$sha" ] || { echo "Pas de commit pour $v"; continue; }
+            notes=$(awk -v v="$v" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md | sed '/./,$!d')
+            flag=--latest=false; [ "$v" = "$latest" ] && flag=--latest
+            gh release create "v$v" --target "$sha" --title "$v" --notes "$notes" $flag
+            echo "Version $v publiée ($sha)"
+          done

@@ -43,5 +43,6 @@ This repository contains a Home Assistant custom integration (Python) in `custom
 - Tout changement de l'intégration (`custom_components/`) : augmenter la version (correctif = 0.2.x,
   fonction ou changement de comportement = 0.x.0), ajouter une section en tête de [CHANGELOG.md](CHANGELOG.md)
   (Ajouté / Modifié / Corrigé), lancer `python -m pytest tests` (`test_release.py` vérifie la cohérence),
-  commiter et pousser, puis `scripts/release.sh` (tag + release, notes tirées du changelog).
+  commiter et pousser : l'action GitHub `.github/workflows/release.yml` crée le tag `vX.Y.Z` et la release
+  (notes tirées du changelog) quand une nouvelle version apparaît. Elle ne publie que les versions du changelog.
 - Les tableaux de bord et cartes de `examples/` ne changent pas la version.
