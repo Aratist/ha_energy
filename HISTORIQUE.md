@@ -4,6 +4,15 @@ Journal des travaux faits avec Claude, pour reprendre sans relire les anciennes 
 L'état à jour de l'installation est dans [CLAUDE.md](CLAUDE.md) ; ce fichier dit comment on y
 est arrivé et ce qui reste à faire. Aucun secret ici : ils sont dans `secrets.yaml` d'ESPHome.
 
+## 12 décembre 2026 : temps de course du store de la baie vitrée
+
+Store mesuré par l'utilisateur : 34 s pour se fermer, 37 s pour s'ouvrir. Module Zigbee Tuya TS130F
+(`cover.controlebaievitree_volets_volets`, IEEE `a4:c1:38:fa:81:e9:f6:21`, quirk `TuyaTS130ESTC`) :
+une seule durée pour les deux sens, attribut `calibration_time` (0xF003, cluster 0x0102, point 1,
+en dixièmes de seconde), qui valait 600 (60 s). Réglé à 370 par `zha.set_zigbee_cluster_attribute`
+(37 s : l'ouverture va au bout ; à la fermeture, une position partielle peut être fermée de
+quelques points de trop). Pour revenir en arrière : remettre 600.
+
 ## 12 décembre 2026 : ventilation de la clim en « Auto » (0.2.3)
 
 Demande : quand le gestionnaire allume la clim, mettre la ventilation en automatique (le mode reste
