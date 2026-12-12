@@ -5,6 +5,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 `custom_components/energy_manager/manifest.json` ; chaque version a un tag `vX.Y.Z` et une release GitHub,
 que HACS affiche à la place d'un identifiant de commit. Procédure : voir [AGENTS.md](AGENTS.md).
 
+## [0.2.3] - 2026-12-12
+
+### Modifié
+- Quand le gestionnaire allume la clim, il met aussi sa ventilation en automatique (mode « Auto » si la
+  clim le propose). Le mode reste chauffage en hiver et froid en été.
+
 ## [0.2.2] - 2026-12-10
 
 ### Corrigé

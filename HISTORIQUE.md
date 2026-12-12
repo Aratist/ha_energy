@@ -4,6 +4,13 @@ Journal des travaux faits avec Claude, pour reprendre sans relire les anciennes 
 L'état à jour de l'installation est dans [CLAUDE.md](CLAUDE.md) ; ce fichier dit comment on y
 est arrivé et ce qui reste à faire. Aucun secret ici : ils sont dans `secrets.yaml` d'ESPHome.
 
+## 12 décembre 2026 : ventilation de la clim en « Auto » (0.2.3)
+
+Demande : quand le gestionnaire allume la clim, mettre la ventilation en automatique (le mode reste
+chauffage en hiver). `fan_modes` de la Daikin : `Auto`, `Silence`, `1` à `5`. Le gestionnaire envoie
+`climate.set_fan_mode: Auto` juste après `set_hvac_mode`, seulement quand c'est lui qui l'allume.
+Copié dans `/config/custom_components` (sauvegarde `/config/energy_manager.bak-1212`), HA redémarré.
+
 ## 10 décembre 2026 : arrosage mesuré, jamais piloté
 
 Demande : ne pas piloter l'arrosage depuis le module énergie, mais garder sa consommation. Les

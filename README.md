@@ -58,7 +58,7 @@ Toutes les 30 s :
    boost s'arrête quand la pièce atteint le bout de la bande : le surplus passe alors au
    chauffe-eau puis à la piscine. Une consigne changée à la main pendant un boost est respectée.
    Option **« allumer la clim éteinte sur surplus »** : le gestionnaire l'allume (chauffage en
-   hiver, froid en été) et la rééteint à la fin du surplus ; l'éteindre à la main suspend
+   hiver, froid en été, ventilation en « Auto ») et la rééteint à la fin du surplus ; l'éteindre à la main suspend
    cette fonction jusqu'au cycle suivant. Sans l'option, une clim éteinte n'est jamais rallumée.
    **Puissance de la clim** : son capteur (estimation du constructeur) suit avec retard. Éteinte,
    elle compte pour 0 W ; allumée, sa puissance est déduite du compteur (soutirage + production

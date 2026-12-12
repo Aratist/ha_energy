@@ -9,12 +9,15 @@ from typing import Any
 
 from homeassistant.components.climate import (
     ATTR_CURRENT_TEMPERATURE,
+    ATTR_FAN_MODE,
+    ATTR_FAN_MODES,
     ATTR_HVAC_ACTION,
     ATTR_HVAC_MODE,
     ATTR_HVAC_MODES,
     ATTR_MAX_TEMP,
     ATTR_MIN_TEMP,
     DOMAIN as CLIMATE_DOMAIN,
+    SERVICE_SET_FAN_MODE,
     SERVICE_SET_HVAC_MODE,
     SERVICE_SET_TEMPERATURE,
     HVACAction,
@@ -884,6 +887,15 @@ class EnergyManagerCoordinator(DataUpdateCoordinator[EnergyData]):
                     CLIMATE_DOMAIN, SERVICE_SET_HVAC_MODE, {**entity, ATTR_HVAC_MODE: mode}
                 ):
                     return False
+                # Ventilation en automatique à chaque allumage (choix de l'utilisateur).
+                fan = next(
+                    (m for m in state.attributes.get(ATTR_FAN_MODES) or [] if str(m).lower() == "auto"),
+                    None,
+                )
+                if fan is not None and state.attributes.get(ATTR_FAN_MODE) != fan:
+                    await self._call(
+                        CLIMATE_DOMAIN, SERVICE_SET_FAN_MODE, {**entity, ATTR_FAN_MODE: fan}
+                    )
             # Consigne déjà au bout de la bande : rien à envoyer, mais le boost
             # est effectif (la clim consomme sur le solaire).
             ok = (raw is not None and float(raw) == target) or await self._call(
