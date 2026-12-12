@@ -1,0 +1,96 @@
+# Store de la baie vitrée : position calculée au temps de course (module Tuya TS130F)
+# Copie des scripts créés dans HA le 12/12/2026 (voir HISTORIQUE.md). Volet = aide Modèle
+# cover.store_baie_vitree (position = input_number.store_baie_position, ouvrir/fermer/position
+# -> script.store_baie_aller_a, stop -> script.store_baie_stop).
+store_baie_aller_a:
+  alias: Store baie - aller à une position
+  description: 'Le module TS130F ne sait pas s''arrêter à une position : on ouvre ou
+    on ferme, on attend le temps calculé puis on envoie stop. Temps de course mesurés
+    : 37 s à l''ouverture, 34 s à la fermeture. Le rouleau grossit en s''enroulant :
+    hauteur ouverte h = courbe·u + (1-courbe)·u² avec u = fraction du temps de course
+    (courbe 0,6 d''après deux mesures, 1 = linéaire). Le chrono part à l''envoi de l''ordre
+    et tourne en parallèle (un accusé Zigbee lent ne décale pas l''arrêt). Position
+    suivie dans input_number.store_baie_position.'
+  mode: restart
+  icon: mdi:window-shutter-cog
+  fields:
+    position:
+      name: Position
+      description: 0 = fermé, 100 = ouvert
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 1
+          unit_of_measurement: '%'
+  variables:
+    store: cover.controlebaievitree_volets_volets
+    suivi: input_number.store_baie_position
+    duree_ouverture: 37
+    duree_fermeture: 34
+    courbe: 0.6
+    cible: '{{ [0, [100, position | int(0)] | min] | max }}'
+    depart: '{{ states(suivi) | float(0) }}'
+    ouvre: '{{ cible > depart }}'
+    extremite: '{{ cible in [0, 100] }}'
+    temps: '{{ duree_ouverture if ouvre else duree_fermeture }}'
+    u_depart: '{% set h = depart / 100 %}{{ h if courbe >= 1 else (-courbe + (courbe**2
+      + 4*(1-courbe)*h) ** 0.5) / (2*(1-courbe)) }}'
+    u_cible: '{% set h = cible / 100 %}{{ h if courbe >= 1 else (-courbe + (courbe**2
+      + 4*(1-courbe)*h) ** 0.5) / (2*(1-courbe)) }}'
+    duree: '{{ temps * (u_cible - u_depart) | abs + (2 if extremite else 0) }}'
+  sequence:
+  - condition: template
+    value_template: '{{ extremite or (cible - depart) | abs >= 1 }}'
+  - action: cover.stop_cover
+    target:
+      entity_id: '{{ store }}'
+  - delay:
+      milliseconds: 500
+  - variables:
+      debut: '{{ as_timestamp(now()) }}'
+  - parallel:
+    - sequence:
+      - action: '{{ ''cover.open_cover'' if ouvre or (extremite and cible == 100) else
+          ''cover.close_cover'' }}'
+        target:
+          entity_id: '{{ store }}'
+    - sequence:
+      - repeat:
+          while:
+          - condition: template
+            value_template: '{{ as_timestamp(now()) - debut < duree }}'
+          sequence:
+          - delay:
+              milliseconds: '{{ (([1, duree - (as_timestamp(now()) - debut)] | min)
+                * 1000) | int }}'
+          - action: input_number.set_value
+            target:
+              entity_id: '{{ suivi }}'
+            data:
+              value: '{% set t = [as_timestamp(now()) - debut, duree] | min %}{% set
+                u = [0, [1, u_depart + (t / temps if ouvre else -t / temps)] | min]
+                | max %}{{ (100 * (courbe * u + (1 - courbe) * u * u)) | round(0) }}'
+      - if:
+        - condition: template
+          value_template: '{{ not extremite }}'
+        then:
+        - action: cover.stop_cover
+          target:
+            entity_id: '{{ store }}'
+  - action: input_number.set_value
+    target:
+      entity_id: '{{ suivi }}'
+    data:
+      value: '{{ cible }}'
+store_baie_stop:
+  alias: Store baie - stop
+  description: Arrête le store et le calcul de position en cours.
+  mode: single
+  icon: mdi:stop
+  sequence:
+    - action: script.turn_off
+      target: {entity_id: script.store_baie_aller_a}
+    - action: cover.stop_cover
+      target: {entity_id: cover.controlebaievitree_volets_volets}

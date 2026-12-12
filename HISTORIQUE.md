@@ -4,14 +4,23 @@ Journal des travaux faits avec Claude, pour reprendre sans relire les anciennes 
 L'état à jour de l'installation est dans [CLAUDE.md](CLAUDE.md) ; ce fichier dit comment on y
 est arrivé et ce qui reste à faire. Aucun secret ici : ils sont dans `secrets.yaml` d'ESPHome.
 
-## 12 décembre 2026 : temps de course du store de la baie vitrée
+## 12 décembre 2026 : store de la baie vitrée positionné au temps de course
 
 Store mesuré par l'utilisateur : 34 s pour se fermer, 37 s pour s'ouvrir. Module Zigbee Tuya TS130F
-(`cover.controlebaievitree_volets_volets`, IEEE `a4:c1:38:fa:81:e9:f6:21`, quirk `TuyaTS130ESTC`) :
-une seule durée pour les deux sens, attribut `calibration_time` (0xF003, cluster 0x0102, point 1,
-en dixièmes de seconde), qui valait 600 (60 s). Réglé à 370 par `zha.set_zigbee_cluster_attribute`
-(37 s : l'ouverture va au bout ; à la fermeture, une position partielle peut être fermée de
-quelques points de trop). Pour revenir en arrière : remettre 600.
+(`cover.controlebaievitree_volets_volets`, IEEE `a4:c1:38:fa:81:e9:f6:21`, quirk `TuyaTS130ESTC`).
+
+- Son `set_cover_position` ne marche pas : 50 % demandé = store en bas, même après `calibration_time`
+  (0xF003, cluster 0x0102, dixièmes de s ; 600 → 370) et un cycle de calibration (0xF001 : 0 = début,
+  1 = fin). En revanche ouvrir / fermer font tourner le moteur toute la durée (37 s) quoi qu'il croie.
+- Remplacé par le volet modèle `cover.store_baie_vitree` (« Store baie vitrée ») : position =
+  `input_number.store_baie_position`, ordres → `script.store_baie_aller_a` (ouvre ou ferme, attend,
+  stop ; copie dans [examples/store_baie.yaml](examples/store_baie.yaml)) et `script.store_baie_stop`.
+- Pièges vus : un ordre Zigbee peut mettre 5 s à être acquitté (ZHA le renvoie) alors que le moteur a
+  déjà démarré → chrono lancé à l'envoi, attente en parallèle. Le rouleau grossit en s'enroulant :
+  h = 0,6·u + 0,4·u² (u = fraction du temps de course), ajusté sur deux mesures (40 % à mi-temps
+  en ouverture, 75 % fermé à 66 % du temps de fermeture). Vérifié : 40 → 75 % correct.
+- `automation.store_baie_suivre_les_commandes_directes` recopie la position annoncée par le module
+  quand il bouge sans le script (interrupteur, « Pied ouvre store BT ») : fiable à 0 et 100 seulement.
 
 ## 12 décembre 2026 : ventilation de la clim en « Auto » (0.2.3)
 

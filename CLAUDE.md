@@ -120,6 +120,13 @@ sans couper DTR/RTS redémarre la carte et interrompt un appairage en cours.
 - La recharge n'est pas encore pilotée par `energy_manager` : l'ajouter une fois l'appairage réussi.
   Comparaison des solutions de pilotage gratuites : [TESLA_Module.md](TESLA_Module.md).
 
+### Store de la baie vitrée
+
+- Utiliser `cover.store_baie_vitree` pour un pourcentage : le module TS130F
+  (`cover.controlebaievitree_volets_volets`) ne sait pas s'arrêter à une position. Temps de course
+  37 s / 34 s et courbe 0,6 dans les variables de `script.store_baie_aller_a`
+  ([examples/store_baie.yaml](examples/store_baie.yaml)). Détails dans HISTORIQUE.md (12/12/2026).
+
 ### Boîtiers 3D et caméra du placard
 
 Déplacés le 6 novembre 2026 dans le dépôt privé
