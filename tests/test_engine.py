@@ -349,7 +349,7 @@ def test_climate_boost_restart_needs_gap():
 
 
 def test_winter_heating_served_before_pool_and_takes_it_over():
-    # 900 W de surplus, piscine (800 W) déjà en marche : la clim (70 % de
+    # 900 W de surplus, piscine (800 W) déjà en marche : la clim (60 % de
     # 1000 W) passe devant et la piscine s'arrête faute de budget.
     climate = load("climate", start_fraction=engine.CLIMATE_START_FRACTION)
     pool = load("pool", 800, on=True)
@@ -359,8 +359,8 @@ def test_winter_heating_served_before_pool_and_takes_it_over():
 
 def test_climate_boost_waits_below_start_fraction():
     climate = load("climate", start_fraction=engine.CLIMATE_START_FRACTION)
-    assert not run([climate], grid=-700, k=0.25)["climate"].on  # 600 < 700
-    assert run([climate], grid=-800, k=0.25)["climate"].on
+    assert not run([climate], grid=-600, k=0.25)["climate"].on  # 500 < 600
+    assert run([climate], grid=-700, k=0.25)["climate"].on
 
 
 def test_unmeasured_power_from_real_import():

@@ -59,9 +59,11 @@ PERIODS = (PERIOD_WEEK, PERIOD_MONTH, PERIOD_YEAR)
 
 # Le « boost » de la clim stocke de la chaleur (ou du frais) dans la maison pour
 # le soir, en heures pleines. Une partie se perd avant de servir : on estime que
-# 30 % au plus de l'énergie du boost peut venir du réseau sans surcoût. Le
-# démarrage exige donc 70 % de solaire ; une fois lancé, 50 % suffisent.
-CLIMATE_START_FRACTION = 0.7
+# 30 à 40 % de l'énergie du boost peut venir du réseau sans surcoût. Le
+# démarrage exige donc 60 % de solaire (70 % avant la 0.2.4, choix de
+# l'utilisateur : en décembre le surplus dépasse à peine 700 W) ; une fois
+# lancé, 50 % suffisent.
+CLIMATE_START_FRACTION = 0.6
 CLIMATE_KEEP_FRACTION = 0.5
 # Le boost s'arrête quand la pièce atteint le bout de la bande de confort, et ne
 # reprend qu'après un écart de cette valeur (°C).

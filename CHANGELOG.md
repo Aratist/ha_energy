@@ -5,6 +5,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 `custom_components/energy_manager/manifest.json` ; chaque version a un tag `vX.Y.Z` et une release GitHub,
 que HACS affiche à la place d'un identifiant de commit. Procédure : voir [AGENTS.md](AGENTS.md).
 
+## [0.2.4] - 2026-12-15
+
+### Modifié
+- La clim démarre en chauffage (ou en froid) dès que le solaire couvre 60 % de sa puissance de boost,
+  au lieu de 70 % : avec 1 000 W, il suffit de 600 W de surplus après la marge. Elle continue
+  tant que 50 % sont couverts.
+
 ## [0.2.3] - 2026-12-12
 
 ### Modifié

@@ -4,6 +4,15 @@ Journal des travaux faits avec Claude, pour reprendre sans relire les anciennes 
 L'état à jour de l'installation est dans [CLAUDE.md](CLAUDE.md) ; ce fichier dit comment on y
 est arrivé et ce qui reste à faire. Aucun secret ici : ils sont dans `secrets.yaml` d'ESPHome.
 
+## 15 décembre 2026 : clim démarrée à 60 % de solaire (0.2.4)
+
+Question : soleil, panneaux qui produisent, mais ni clim ni chauffe-eau à midi. Normal : production
+≈ 1,1 kW, maison ≈ 405 W, budget ≈ 610 W après la marge de 100 W, sous les seuils (clim 70 % de
+1 000 W = 700 W, chauffe-eau 25 % de 2 500 W = 625 W, seuil de rentabilité HP/HC). Il faisait
+18,9 °C : l'utilisateur a choisi d'abaisser le démarrage de la clim à 60 % (`CLIMATE_START_FRACTION`),
+maintien inchangé à 50 %. Copié dans `/config/custom_components` (sauvegarde
+`/config/energy_manager.bak-1215`), HA redémarré.
+
 ## 12 décembre 2026 : store de la baie vitrée positionné au temps de course
 
 Store mesuré par l'utilisateur : 34 s pour se fermer, 37 s pour s'ouvrir. Module Zigbee Tuya TS130F

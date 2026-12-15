@@ -52,7 +52,7 @@ Toutes les 30 s :
 3. **Priorités selon la saison.** Hiver (novembre à mars, ou forcé via le sélecteur *Saison*) :
    chauffage > chauffe-eau > piscine. Été : chauffe-eau > piscine > clim.
 4. **Confort.** En hiver, la consigne du chauffage est maintenue dans la bande ; quand le
-   solaire couvre au moins 70 % de la puissance de la clim (50 % pour continuer), la consigne
+   solaire couvre au moins 60 % de la puissance de la clim (50 % pour continuer), la consigne
    monte au maximum de la bande pour stocker de la chaleur avant la soirée en heures pleines.
    En été, même principe inversé (la clim descend au minimum de la bande sur surplus). Le
    boost s'arrête quand la pièce atteint le bout de la bande : le surplus passe alors au
