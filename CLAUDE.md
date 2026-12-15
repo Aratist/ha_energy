@@ -2,6 +2,7 @@
 
 Conventions du dépôt et commandes de validation : voir [AGENTS.md](AGENTS.md).
 Fonctionnement de l'intégration : voir [README.md](README.md).
+Passation pour reprendre une conversation : [PASSATION.md](PASSATION.md).
 Historique des interventions et tâches en attente : voir [HISTORIQUE.md](HISTORIQUE.md) ;
 le compléter à la fin de chaque série de travaux.
 
